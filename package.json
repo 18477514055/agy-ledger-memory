@@ -1,6 +1,6 @@
 {
   "name": "agy-ledger-memory",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "项目台账（Ledger Memory for Antigravity v3.0.0）—— 对接跨平台 V4 中立协议（100% 向下兼容 DSH V3/V2）与本地按需 Daemon，提供 23 个 MCP 工具、按平台独立配置、epilogue 选择性尾钩、0-100 区块权重与六维文件锚定、tail-focus 压后焦点保护、D303 清单镜像、工作台四大只读回溯视图与外部高保真压缩器。",
   "keywords": [
     "antigravity",
@@ -19,7 +19,7 @@
   "homepage": "https://github.com/18477514055/agy-ledger-memory#readme",
   "type": "module",
   "bin": {
-    "agy-ledger-memory": "./scripts/install-plugin.mjs"
+    "agy-ledger-memory": "scripts/install-plugin.mjs"
   },
   "files": [
     "dist",
