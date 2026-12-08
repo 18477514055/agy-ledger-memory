@@ -1,0 +1,49 @@
+{
+  "agy-ledger-memory": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node ./dist/hook-dispatch.mjs --event=SessionStart",
+        "timeout": 10
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node ./dist/hook-dispatch.mjs --event=PreInvocation",
+        "timeout": 10
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./dist/hook-dispatch.mjs --event=PreToolUse",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./dist/hook-dispatch.mjs --event=PostToolUse",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ./dist/hook-dispatch.mjs --event=Stop",
+        "timeout": 10
+      }
+    ]
+  }
+}

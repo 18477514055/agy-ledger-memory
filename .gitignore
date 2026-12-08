@@ -1,0 +1,9 @@
+# 依赖与构建产物
+node_modules/
+dist/
+*.log
+
+# V3/V4 记忆隔离目录（不提交到代码仓库）
+*-ledger-memory/
+.dsh-ledger.json
+.ledger-memory.json

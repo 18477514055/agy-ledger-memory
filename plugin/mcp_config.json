@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "ledger": {
+      "command": "node",
+      "args": ["${PLUGIN_ROOT}/dist/mcp-server.mjs"],
+      "env": {
+        "AGY_LEDGER_APP_HTML": "${PLUGIN_ROOT}/dist/workbench.html"
+      }
+    }
+  }
+}

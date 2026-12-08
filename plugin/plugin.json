@@ -1,0 +1,19 @@
+{
+  "name": "agy-ledger-memory",
+  "displayName": "项目台账 / Ledger Memory",
+  "version": "3.0.0",
+  "description": "项目级统一记忆与台账工作流插件（v3.0.0 跨平台 V4 协议 + 本地 Daemon 协同版，100% 向下兼容 DSH V3/V2）：跨对话/跨模型/跨 Agent 零交接成本，提供 23 个台账工具、44+ 原版键名设置、epilogue 选择性尾钩、0-100 区块权重与六维文件锚定、tail-focus 压后焦点保护、D303 清单双份镜像与角色防混用、工作台四大只读回溯视图与外部高保真压缩器。",
+  "logo": "assets/logo.svg",
+  "ledgerMemory": {
+    "platform": "antigravity",
+    "coreVersion": "3.0.0",
+    "protocolV4": true,
+    "daemonBridge": true,
+    "tailFocusDefault": true
+  },
+  "suggestedPrompts": [
+    "检查当前项目的台账状态，若未锁定则帮我锁定到目标子项目",
+    "把本回合的工程进展同步写入活跃台账，并追加一条 L1 回合小结",
+    "在全记忆面中检索相关决策记录，并打开右侧项目台账工作台"
+  ]
+}

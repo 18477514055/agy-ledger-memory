@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>项目台账工作台 · agy-ledger-memory</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 10px;
+      background: var(--color-background-primary, #ffffff);
+      color: var(--color-text-primary, #1f2328);
+      font-family: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--color-border-primary, #d0d7de); }
+    .brand { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tabs { display: flex; gap: 4px; }
+    .tab, .pill, .btn {
+      border: 1px solid var(--color-border-primary, #d0d7de);
+      background: var(--color-background-secondary, #f6f8fa);
+      color: var(--color-text-primary, #1f2328);
+      border-radius: 6px;
+      padding: 4px 10px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .tab.active, .pill.active, .btn.primary {
+      background: var(--color-background-info, #0969da);
+      color: var(--color-text-inverse, #ffffff);
+      border-color: transparent;
+    }
+    .btn.secondary { background: transparent; }
+    .btn.small { padding: 3px 8px; font-size: 11px; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .dot { display: inline-block; background: var(--color-background-danger, #cf222e); color: #fff; border-radius: 10px; padding: 0 5px; font-size: 10px; margin-left: 3px; }
+    .badge, .tag { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 11px; background: var(--color-background-tertiary, #eaeef2); color: var(--color-text-secondary, #57606a); }
+    .tag.warn { background: var(--color-background-warning, #fff8c5); color: var(--color-text-warning, #9a6700); }
+    .banner { margin: 8px 0; padding: 6px 10px; border-radius: 6px; font-size: 12px; }
+    .banner.ok { background: var(--color-background-success, #dafbe1); color: var(--color-text-success, #116329); }
+    .banner.err { background: var(--color-background-danger, #ffebe9); color: var(--color-text-danger, #cf222e); }
+    .toolbar { display: flex; gap: 6px; margin: 10px 0 6px; }
+    .pills { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
+    .input, .textarea {
+      width: 100%;
+      padding: 5px 8px;
+      border: 1px solid var(--color-border-primary, #d0d7de);
+      border-radius: 6px;
+      background: var(--color-background-primary, #ffffff);
+      color: var(--color-text-primary, #1f2328);
+      font-family: inherit;
+      font-size: 12px;
+    }
+    .input.compact { width: auto; max-width: 240px; }
+    .input.num { width: 90px; display: inline-block; }
+    .textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; resize: vertical; }
+    .textarea.short { min-height: 68px; }
+    .textarea.tall { min-height: 220px; }
+    .split { display: grid; grid-template-columns: 240px 1fr; gap: 10px; align-items: start; }
+    @media (max-width: 640px) { .split { grid-template-columns: 1fr; } }
+    .list-pane { border: 1px solid var(--color-border-primary, #d0d7de); border-radius: 6px; max-height: 520px; overflow-y: auto; }
+    .list-item { padding: 7px 9px; border-bottom: 1px solid var(--color-border-secondary, #eaeef2); cursor: pointer; }
+    .list-item:hover { background: var(--color-background-secondary, #f6f8fa); }
+    .list-item.selected { background: var(--color-background-tertiary, #ddf4ff); }
+    .item-top { display: flex; align-items: center; gap: 4px; margin-bottom: 2px; }
+    .item-title { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .item-snippet { font-size: 11px; color: var(--color-text-secondary, #57606a); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .editor-pane, .card { border: 1px solid var(--color-border-primary, #d0d7de); border-radius: 6px; padding: 10px; margin-bottom: 10px; }
+    .editor-header, .header-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .actions { display: flex; gap: 6px; align-items: center; }
+    .field-lbl { display: block; font-size: 11px; color: var(--color-text-secondary, #57606a); margin: 6px 0 3px; }
+    .notice { background: var(--color-background-warning, #fff8c5); color: var(--color-text-warning, #9a6700); padding: 6px 8px; border-radius: 5px; font-size: 12px; margin-bottom: 8px; }
+    .readonly-pre, .preview-box pre { background: var(--color-background-secondary, #f6f8fa); padding: 8px; border-radius: 6px; max-height: 220px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: 12px; }
+    .proposal-item { border-top: 1px solid var(--color-border-secondary, #eaeef2); padding: 8px 0; }
+    .settings-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .setting-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px; border: 1px solid var(--color-border-secondary, #eaeef2); border-radius: 6px; }
+    .setting-meta { flex: 1; }
+    .setting-ctrl { flex-shrink: 0; }
+    .inline-chk { margin-right: 6px; font-size: 12px; }
+    .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; }
+    .section-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .extra-details { margin: 6px 0; }
+    .extra-details summary { cursor: pointer; margin-bottom: 4px; }
+    .pager { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px; border-top: 1px solid var(--color-border-secondary, #eaeef2); }
+    .badge.warn { background: var(--color-background-warning, #fff8c5); color: var(--color-text-warning, #9a6700); }
+    .muted { color: var(--color-text-secondary, #57606a); }
+    .small { font-size: 11px; }
+    .empty { padding: 24px; text-align: center; color: var(--color-text-secondary, #57606a); }
+  </style>
+</head>
+<body>
+  <div id="app"><div class="empty">正在连接 Antigravity 宿主...</div></div>
+  <script type="module">
+/*__WORKBENCH_BUNDLE__*/
+  </script>
+</body>
+</html>
