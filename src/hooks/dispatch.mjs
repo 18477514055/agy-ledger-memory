@@ -11,21 +11,29 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { getPluginDataDir, formatLocalTime } from "../core/utils.js";
-import { resolveProjectRoot, readManifest, recordSessionContext } from "../core/project.js";
-import { resolveEffectiveSettings } from "../core/settings.js";
-import { appendActivityLog, recordCapsuleMatter } from "../core/logs-capsule.js";
-import { isMemoryQueryTool, renderEpilogueHook } from "../core/epilogue.js";
-import { tryDispatchAgyHookViaDaemon } from "../core/daemon-bridge.js";
 import {
+  appendActivityLog,
   buildPreInvocationInjection,
   buildSessionStartInjection,
+  detectPrincipleMutation,
+  formatLocalTime,
+  getPluginDataDir,
+  getPrincipleAuthStatus,
+  isMemoryQueryTool,
   loadSessionState,
   markFileModified,
   markLedgerProgress,
   markMemoryQueried,
+  normalizeSessionKey,
+  readManifest,
+  recordCapsuleMatter,
+  recordSessionContext,
+  renderEpilogueHook,
+  resolveEffectiveSettings,
+  resolveProjectRoot,
   saveSessionState,
-} from "../core/injection.js";
+} from "@ledger-memory/core";
+import { tryDispatchAgyHookViaDaemon } from "../core/daemon-bridge.js";
 
 function readStdinJson() {
   try {
@@ -67,34 +75,36 @@ function isFileMutationTool(toolName = "") {
   );
 }
 
-function isPrincipleWriteAttempt(toolName = "", args = {}) {
+function isPrincipleWriteAttempt(projectRoot, cwd, toolName = "", args = {}) {
   const n = String(toolName).toLowerCase();
   if (n.includes("ledger_write") && String(args?.target || "").toLowerCase() === "principles") {
-    return true;
+    return {
+      matched: true,
+      channel: "ledger_write",
+      targetName: "PRINCIPLES.MD",
+      reason: "检测到尝试通过 ledger_write 修改根本原则，请先通过 ledger_principles_access 申请限时授权或用 ledger_propose_principle 提交提案。",
+    };
   }
-  if (isFileMutationTool(n)) {
-    const fp = extractFilePathFromToolArgs(args);
-    if (fp && path.basename(String(fp)).toUpperCase() === "PRINCIPLES.MD") {
-      return true;
-    }
-  }
-  return false;
+  return detectPrincipleMutation(projectRoot, toolName, args, { cwd });
 }
 
 export function handleHookEvent(eventName, payload = {}) {
   const ev = eventName || payload.hookEventName || "";
-  const conversationId = payload.conversationId || "default";
+  const rawCid = payload.conversationId || "default";
+  // 统一在线 Daemon 与离线降级的会话键格式（均带 antigravity: 前缀），彻底消除切换时的状态分裂；
+  // 活动日志 L2/L3/L4 保留原始 rawCid 以便按对话 ID 检索（与 daemon/hook-engine.js 完全一致）。
+  const sessionKey = normalizeSessionKey(rawCid, "antigravity");
   const cwd = payload.cwd || (Array.isArray(payload.workspacePaths) ? payload.workspacePaths[0] : process.cwd());
   const workspacePaths = Array.isArray(payload.workspacePaths) ? payload.workspacePaths : [];
   const transcriptPath = payload.transcriptPath || null;
 
   // 每次 Hook 触发同步真实 cwd / workspacePaths / transcriptPath 给 MCP Server 与工作台（带 platform 隔离）
   if (ev === "SessionStart" || ev === "PreInvocation" || ev === "PostToolUse") {
-    recordSessionContext(conversationId, { cwd, workspacePaths, transcriptPath, platform: "antigravity" });
+    recordSessionContext(rawCid, { cwd, workspacePaths, transcriptPath, platform: "antigravity" });
   }
 
   if (ev === "SessionStart") {
-    const text = buildSessionStartInjection({ conversationId, cwd, workspacePaths });
+    const text = buildSessionStartInjection({ conversationId: sessionKey, cwd, workspacePaths, platform: "antigravity" });
     if (!text) return {};
     return {
       injectSteps: [{ systemMessage: { systemMessage: text } }],
@@ -102,23 +112,23 @@ export function handleHookEvent(eventName, payload = {}) {
   }
 
   if (ev === "PreInvocation") {
-    const resolved = resolveProjectRoot({ cwd, conversationId });
+    const resolved = resolveProjectRoot({ cwd, conversationId: sessionKey, platform: "antigravity" });
     const manifest = readManifest(resolved.projectRoot);
-    const settings = resolveEffectiveSettings(manifest);
+    const settings = resolveEffectiveSettings(manifest, null, "antigravity");
     const userText = payload.lastUserInput || "";
 
     // 检测新用户回合：lastUserInput 变化时重置 epilogue 状态，保证每回合最多触发一次
-    const preSt = loadSessionState(conversationId);
+    const preSt = loadSessionState(sessionKey);
     const userSig = `${payload.invocationNum ?? ""}:${userText.slice(0, 200)}`;
     if (userText && preSt.lastUserTurnSig !== userSig) {
       preSt.lastUserTurnSig = userSig;
       preSt.queriedMemoryThisTurn = false;
       preSt.epilogueSentThisTurn = false;
-      saveSessionState(conversationId, preSt);
+      saveSessionState(sessionKey, preSt);
     }
 
     // 无条件写入逐字胶囊（含 transcriptPath 供 ledger_recall 使用）
-    recordCapsuleMatter(conversationId, {
+    recordCapsuleMatter(sessionKey, {
       userQuote: userText,
       transcriptPath,
       seq: payload.initialNumSteps,
@@ -127,7 +137,7 @@ export function handleHookEvent(eventName, payload = {}) {
     // 实时写入 L4（用户原话，受 userMsgMaxChars 限流）
     if (userText.trim()) {
       appendActivityLog(resolved.projectRoot, "L4", {
-        conversationId,
+        conversationId: rawCid,
         invocationNum: payload.invocationNum,
         userInput: userText,
       });
@@ -135,7 +145,7 @@ export function handleHookEvent(eventName, payload = {}) {
 
     const injectMeta = { justCompacted: false };
     const mainInject = buildPreInvocationInjection({
-      conversationId,
+      conversationId: sessionKey,
       cwd,
       workspacePaths,
       transcriptPath,
@@ -144,7 +154,7 @@ export function handleHookEvent(eventName, payload = {}) {
     });
 
     // G1 选择性尾置自检钩子（独立于主注入指纹去重，仅扫用户输入，本回合查过记忆即静默）
-    const curSt = loadSessionState(conversationId);
+    const curSt = loadSessionState(sessionKey);
     const epilogueRes = manifest
       ? renderEpilogueHook({
           userText,
@@ -157,13 +167,13 @@ export function handleHookEvent(eventName, payload = {}) {
 
     if (epilogueRes) {
       curSt.epilogueSentThisTurn = true;
-      saveSessionState(conversationId, curSt);
+      saveSessionState(sessionKey, curSt);
     }
 
     const finalParts = [mainInject, epilogueRes?.text].filter(Boolean);
     appendDiag(
       settings.diagFile,
-      `PreInvocation cid=${conversationId.slice(0, 8)} mainLen=${mainInject ? mainInject.length : 0} epilogue=${epilogueRes ? epilogueRes.triggers.join(",") : "none"} compacted=${injectMeta.justCompacted}`
+      `PreInvocation cid=${rawCid.slice(0, 8)} mainLen=${mainInject ? mainInject.length : 0} epilogue=${epilogueRes ? epilogueRes.triggers.join(",") : "none"} compacted=${injectMeta.justCompacted}`
     );
 
     if (finalParts.length === 0) return {};
@@ -174,10 +184,15 @@ export function handleHookEvent(eventName, payload = {}) {
 
   if (ev === "PreToolUse") {
     const toolCall = payload.toolCall || {};
-    if (isPrincipleWriteAttempt(toolCall.name, toolCall.args)) {
+    const resolved = resolveProjectRoot({ cwd, conversationId: sessionKey, platform: "antigravity" });
+    const authWin = getPrincipleAuthStatus(resolved.projectRoot);
+    const hit = !authWin?.active
+      ? isPrincipleWriteAttempt(resolved.projectRoot, cwd, toolCall.name, toolCall.args)
+      : { matched: false };
+    if (hit.matched) {
       return {
         decision: "force_ask",
-        reason: "【项目台账安全防线】检测到尝试修改根本原则（PRINCIPLES.md），必须经由使用者本人确认。",
+        reason: `【项目台账安全防线】${hit.reason || "检测到尝试修改根本原则（PRINCIPLES.md），必须经由使用者本人确认。"}`,
       };
     }
     return { decision: "allow" };
@@ -187,19 +202,19 @@ export function handleHookEvent(eventName, payload = {}) {
     const toolCall = payload.toolCall || {};
     const toolName = String(toolCall.name || "");
     const args = toolCall.args || {};
-    const resolved = resolveProjectRoot({ cwd, conversationId });
+    const resolved = resolveProjectRoot({ cwd, conversationId: sessionKey, platform: "antigravity" });
     const manifest = readManifest(resolved.projectRoot);
-    const settings = resolveEffectiveSettings(manifest);
+    const settings = resolveEffectiveSettings(manifest, null, "antigravity");
     const filePath = extractFilePathFromToolArgs(args);
 
     // G1：本回合调用过任意记忆查询工具即静默后续 epilogue 提醒
     if (isMemoryQueryTool(toolName)) {
-      markMemoryQueried(conversationId);
+      markMemoryQueried(sessionKey);
     }
 
     // 报错原文无条件进逐字胶囊
     if (payload.error) {
-      recordCapsuleMatter(conversationId, {
+      recordCapsuleMatter(sessionKey, {
         errorText: `[${toolName}] ${payload.error}`,
         transcriptPath,
         seq: payload.stepIdx,
@@ -210,21 +225,21 @@ export function handleHookEvent(eventName, payload = {}) {
     if (filePath) {
       const isMut = isFileMutationTool(toolName);
       appendActivityLog(resolved.projectRoot, "L2", {
-        conversationId,
+        conversationId: rawCid,
         stepIdx: payload.stepIdx,
         tool: toolName,
         op: isMut ? "write" : "read",
         file: filePath,
       });
       if (isMut && !String(filePath).includes("-ledger-memory")) {
-        markFileModified(conversationId, filePath);
-        recordCapsuleMatter(conversationId, { changedFile: filePath, transcriptPath, seq: payload.stepIdx }, settings);
+        markFileModified(sessionKey, filePath);
+        recordCapsuleMatter(sessionKey, { changedFile: filePath, transcriptPath, seq: payload.stepIdx }, settings);
       }
     }
 
     // 实时采集 L3（工具调用流水，默认关闭，开启即落盘）
     appendActivityLog(resolved.projectRoot, "L3", {
-      conversationId,
+      conversationId: rawCid,
       stepIdx: payload.stepIdx,
       tool: toolName,
       error: payload.error || undefined,
@@ -232,20 +247,20 @@ export function handleHookEvent(eventName, payload = {}) {
 
     // 记录台账落盘/分流进度
     if (toolName.includes("ledger_write") || toolName.includes("ledger_log_write")) {
-      markLedgerProgress(conversationId, { kind: "write" });
+      markLedgerProgress(sessionKey, { kind: "write" });
     } else if (toolName.includes("ledger_triage")) {
-      markLedgerProgress(conversationId, { kind: "triage" });
+      markLedgerProgress(sessionKey, { kind: "triage" });
     }
 
     return {};
   }
 
   if (ev === "Stop") {
-    const resolved = resolveProjectRoot({ cwd, conversationId });
+    const resolved = resolveProjectRoot({ cwd, conversationId: sessionKey, platform: "antigravity" });
     const manifest = readManifest(resolved.projectRoot);
     if (!manifest) return { decision: "stop" };
-    const settings = resolveEffectiveSettings(manifest);
-    const st = loadSessionState(conversationId);
+    const settings = resolveEffectiveSettings(manifest, null, "antigravity");
+    const st = loadSessionState(sessionKey);
     const shouldRecover =
       settings.stopRecoveryGate &&
       !payload.continuationActive &&
@@ -255,7 +270,7 @@ export function handleHookEvent(eventName, payload = {}) {
 
     appendDiag(
       settings.diagFile,
-      `Stop cid=${conversationId.slice(0, 8)} recover=${shouldRecover} owed=${st.turnOwed} files=${st.touchedFilesThisTurn.length}`
+      `Stop cid=${rawCid.slice(0, 8)} recover=${shouldRecover} owed=${st.turnOwed} files=${st.touchedFilesThisTurn.length}`
     );
 
     if (shouldRecover) {

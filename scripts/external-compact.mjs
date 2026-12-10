@@ -9,12 +9,12 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { resolveTranscriptPath } from "../src/core/logs-capsule.js";
+import { resolveTranscriptPath } from "@ledger-memory/core";
 import {
   buildExternalCompactionBundle,
   inspectCompactionHistory,
   launchRelayConversation,
-} from "../src/core/external-compactor.js";
+} from "@ledger-memory/core";
 
 function parseArgs(argv) {
   const args = { cmd: argv[2] || "inspect" };

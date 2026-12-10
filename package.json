@@ -1,6 +1,6 @@
 {
   "name": "agy-ledger-memory",
-  "version": "3.0.2",
+  "version": "3.1.0",
   "description": "项目台账（Ledger Memory for Antigravity v3.0.0）—— 对接跨平台 V4 中立协议（100% 向下兼容 DSH V3/V2）与本地按需 Daemon，提供 23 个 MCP 工具、按平台独立配置、epilogue 选择性尾钩、0-100 区块权重与六维文件锚定、tail-focus 压后焦点保护、D303 清单镜像、工作台四大只读回溯视图与外部高保真压缩器。",
   "keywords": [
     "antigravity",
@@ -29,7 +29,7 @@
     "LICENSE"
   ],
   "engines": {
-    "node": ">=22.19.0"
+    "node": ">=22.12.0"
   },
   "scripts": {
     "build": "node scripts/build.mjs",
@@ -47,6 +47,7 @@
     "test:all": "node tests/selftest.mjs && node tests/board.test.mjs && node tests/dsh-compat.test.mjs && node tests/audit.test.mjs && node tests/compaction-engine.test.mjs && node tests/mutation-probes.test.mjs && node tests/mcp-smoke.test.mjs"
   },
   "devDependencies": {
+    "@ledger-memory/core": "file:../ledger-memory/packages/core",
     "@modelcontextprotocol/ext-apps": "^1.0.0",
     "@modelcontextprotocol/sdk": "^1.26.0",
     "esbuild": "^0.25.0"

@@ -13,11 +13,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { savePanelSettings, loadPanelSettings } from "../src/core/settings.js";
-import { initProjectLedger } from "../src/core/project.js";
-import { executeTriage, writeActiveLedger } from "../src/core/ledger.js";
-import { extractFingerprint } from "../src/core/fingerprint.js";
-import { recordCapsuleMatter, writeTurnSummaryL1 } from "../src/core/logs-capsule.js";
+import { savePanelSettings, loadPanelSettings } from "@ledger-memory/core";
+import { initProjectLedger } from "@ledger-memory/core";
+import { executeTriage, writeActiveLedger } from "@ledger-memory/core";
+import { extractFingerprint } from "@ledger-memory/core";
+import { recordCapsuleMatter, writeTurnSummaryL1 } from "@ledger-memory/core";
 import {
   CAPSULE_DIR_NAME,
   capsuleDirRel,
@@ -28,17 +28,17 @@ import {
   recordShadowedSegment,
   renderShadowedIndex,
   runHighFidelityCompaction,
-} from "../src/core/compactor.js";
+} from "@ledger-memory/core";
 import {
   buildPreInvocationInjection,
   buildSessionStartInjection,
   markFileModified,
   markLedgerProgress,
-} from "../src/core/injection.js";
+} from "@ledger-memory/core";
 import {
   buildExternalCompactionBundle,
   inspectCompactionHistory,
-} from "../src/core/external-compactor.js";
+} from "@ledger-memory/core";
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "agy-compactor-eval-"));
 process.env.AGY_LEDGER_DATA_DIR = path.join(tmpRoot, "plugin-data");

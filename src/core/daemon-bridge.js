@@ -11,7 +11,7 @@ import path from "node:path";
 import http from "node:http";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { getLedgerMemoryHome, readJsonSafe, withFileLock } from "./utils.js";
+import { getLedgerMemoryHome, readJsonSafe, withFileLock } from "@ledger-memory/core";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 

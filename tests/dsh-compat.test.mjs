@@ -11,13 +11,13 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { getProjectStatus, initProjectLedger, readManifest } from "../src/core/project.js";
-import { listCards, readCard, writeCard } from "../src/core/cards.js";
-import { extractFingerprint } from "../src/core/fingerprint.js";
-import { searchMemory } from "../src/core/search.js";
-import { appendJournalEntry, readCoreDocument, writeActiveLedger } from "../src/core/ledger.js";
-import { listExtensions, registerExtension } from "../src/core/extensions.js";
-import { appendActivityLog, queryActivityLogs, renderRecentWorkSection, writeTurnSummaryL1 } from "../src/core/logs-capsule.js";
+import { getProjectStatus, initProjectLedger, readManifest } from "@ledger-memory/core";
+import { listCards, readCard, writeCard } from "@ledger-memory/core";
+import { extractFingerprint } from "@ledger-memory/core";
+import { searchMemory } from "@ledger-memory/core";
+import { appendJournalEntry, readCoreDocument, writeActiveLedger } from "@ledger-memory/core";
+import { listExtensions, registerExtension } from "@ledger-memory/core";
+import { appendActivityLog, queryActivityLogs, renderRecentWorkSection, writeTurnSummaryL1 } from "@ledger-memory/core";
 
 const DSH_REPO = process.env.DSH_LEDGER_REPO || "";
 const DSH_LIB = DSH_REPO ? path.join(DSH_REPO, "lib") : "";

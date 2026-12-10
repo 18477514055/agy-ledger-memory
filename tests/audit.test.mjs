@@ -6,25 +6,37 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { DSH_44_KEYS, SETTING_SPECS, getSettingSpecsForPlatform } from "../src/core/settings.js";
+import { DSH_44_KEYS, SETTING_SPECS, getSettingSpecsForPlatform } from "@ledger-memory/core";
 import { MODEL_TOOL_NAMES } from "../src/mcp/server.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 
+function resolveCoreSrcDir() {
+  const candidates = [
+    process.env.LEDGER_CORE_DIR ? path.join(process.env.LEDGER_CORE_DIR, "src") : null,
+    path.resolve(rootDir, "../ledger-memory/packages/core/src"),
+    path.resolve(rootDir, "node_modules/@ledger-memory/core/src"),
+  ].filter(Boolean);
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return c;
+  }
+  return null;
+}
+
 function readAllSrcText() {
-  const srcDir = path.join(rootDir, "src");
+  const dirs = [path.join(rootDir, "src"), resolveCoreSrcDir()].filter((d) => d && fs.existsSync(d));
   const chunks = [];
   function walk(dir) {
     for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, ent.name);
       if (ent.isDirectory()) walk(full);
-      else if (/\.(js|mjs)$/.test(ent.name) && !full.endsWith(path.join("core", "settings.js"))) {
+      else if (/\.(js|mjs)$/.test(ent.name) && !full.endsWith(path.join("src", "settings.js")) && !full.endsWith(path.join("core", "settings.js"))) {
         chunks.push(fs.readFileSync(full, "utf8"));
       }
     }
   }
-  walk(srcDir);
+  for (const d of dirs) walk(d);
   return chunks.join("\n");
 }
 
@@ -72,11 +84,11 @@ for (const spec of SETTING_SPECS) {
 }
 assert.deepEqual(unconsumed, [], `发现无消费者且未标注 compatOnly 的设置项: ${unconsumed.join(", ")}`);
 
-// 3. 版本号（3.0.0）与插件静态配置一致性审计
+// 3. 版本号一致性（3.x）与插件静态配置一致性审计
 const pkgJson = JSON.parse(fs.readFileSync(path.join(rootDir, "package.json"), "utf8"));
 const pluginJson = JSON.parse(fs.readFileSync(path.join(rootDir, "plugin/plugin.json"), "utf8"));
-assert.equal(pkgJson.version, "3.0.0", "package.json 版本号必须为 3.0.0");
-assert.equal(pluginJson.version, "3.0.0", "plugin.json 版本号必须为 3.0.0");
+assert.match(pkgJson.version, /^3\.\d+\.\d+/, `package.json 版本号必须为 3.x，实际 ${pkgJson.version}`);
+assert.equal(pluginJson.version, pkgJson.version, `plugin.json 版本号(${pluginJson.version})必须与 package.json(${pkgJson.version})一致`);
 assert.equal(pluginJson.name, "agy-ledger-memory");
 assert.equal(pluginJson.ledgerMemory?.protocolV4, true, "plugin.json 必须声明 ledgerMemory.protocolV4=true");
 assert.equal(pluginJson.ledgerMemory?.daemonBridge, true, "plugin.json 必须声明 ledgerMemory.daemonBridge=true");
@@ -97,10 +109,12 @@ for (const sub of ["status", "show", "init", "update", "archive", "compact", "li
   assert.ok(skillMd.includes(`\`${sub}\``), `SKILL.md 遗漏原 /ledger 子命令映射: ${sub}`);
 }
 
-// 4. 过期文案审计
-const injSrc = fs.readFileSync(path.join(rootDir, "src/core/injection.js"), "utf8");
+// 4. 过期文案审计（直接读取单一真源 @ledger-memory/core/src/injection.js）
+const coreSrcDir = resolveCoreSrcDir();
+assert.ok(coreSrcDir, "必须能定位 @ledger-memory/core/src 单一真源目录");
+const injSrc = fs.readFileSync(path.join(coreSrcDir, "injection.js"), "utf8");
 assert.ok(!injSrc.includes("提醒使用者执行 `/compact`"), "injection.js 残留已废弃的提前强催 /compact 文案！");
 
 console.log(
-  `✅ [PASS] v3.0.0 口径对账与过期文案审计全绿！（23 公开工具 + 1 工作台 + ${appOnlyTools.length} app-only 物理隔离工具 · DSH 44/44 标准键名全覆盖 · ${SETTING_SPECS.length} 设置项零空承诺）`
+  `✅ [PASS] v${pkgJson.version} 口径对账与过期文案审计全绿！（23 公开工具 + 1 工作台 + ${appOnlyTools.length} app-only 工具 · DSH 44/44 标准键名全覆盖 · ${SETTING_SPECS.length} 设置项零空承诺）`
 );

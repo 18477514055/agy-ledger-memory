@@ -1,7 +1,7 @@
 {
   "name": "agy-ledger-memory",
   "displayName": "项目台账 / Ledger Memory",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "项目级统一记忆与台账工作流插件（v3.0.0 跨平台 V4 协议 + 本地 Daemon 协同版，100% 向下兼容 DSH V3/V2）：跨对话/跨模型/跨 Agent 零交接成本，提供 23 个台账工具、44+ 原版键名设置、epilogue 选择性尾钩、0-100 区块权重与六维文件锚定、tail-focus 压后焦点保护、D303 清单双份镜像与角色防混用、工作台四大只读回溯视图与外部高保真压缩器。",
   "logo": "assets/logo.svg",
   "ledgerMemory": {

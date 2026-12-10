@@ -1,6 +1,6 @@
 # agy-ledger-memory（Antigravity 项目台账记忆插件）
 
-面向 **Antigravity（反重力）** 的项目级统一记忆与台账工作流插件。**v3.0.2** —— 已内置跨平台 core（与 [ledger-memory](https://github.com/18477514055/ledger-memory) 主仓库 `packages/core` 同构），100% 支持 **V4 中立协议**（`.ledger-memory.json` + `ledger-fp-*`）并**向下无损兼容** DSH V3/V2 协议（`.dsh-ledger.json` + `dsh-fp-*`）。
+面向 **Antigravity（反重力）** 的项目级统一记忆与台账工作流插件。**v3.1.0** —— 构建时直接引用 [ledger-memory](https://github.com/18477514055/ledger-memory) 主仓库 `packages/core` 单一真源（不再维护重复拷贝），100% 支持 **V4 中立协议**（`.ledger-memory.json` + `ledger-fp-*`）并**向下无损兼容** DSH V3/V2 协议（`.dsh-ledger.json` + `dsh-fp-*`）。
 
 管的不是对话记录，是**项目自身的记忆载体 —— 台账**。插件不预设模板：台账的文件划分、命名与字段结构由模型初始化时依项目类型自行确定；插件只承担**检测、注入、回写、归档与跨端协同**等流程性职责。
 

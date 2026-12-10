@@ -6,9 +6,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { initProjectLedger, recordSessionContext } from "../src/core/project.js";
-import { writeCard } from "../src/core/cards.js";
-import { proposePrinciple, readCoreDocument, writeActiveLedger } from "../src/core/ledger.js";
+import { initProjectLedger, recordSessionContext } from "@ledger-memory/core";
+import { writeCard } from "@ledger-memory/core";
+import { proposePrinciple, readCoreDocument, writeActiveLedger } from "@ledger-memory/core";
 import {
   BOARD_MAX_FILE_BYTES,
   boardActivityLogs,
@@ -24,9 +24,9 @@ import {
   manageExtensionFromBoard,
   saveOrPreviewMemoryItem,
   savePanelSettings,
-} from "../src/core/board-service.js";
-import { archiveActiveEntries, writeHandoff } from "../src/core/ledger.js";
-import { recordShadowedSegment } from "../src/core/compactor.js";
+} from "@ledger-memory/core";
+import { archiveActiveEntries, writeHandoff } from "@ledger-memory/core";
+import { recordShadowedSegment } from "@ledger-memory/core";
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "agy-ledger-board-"));
 process.env.AGY_LEDGER_DATA_DIR = path.join(tmpRoot, "plugin-data");

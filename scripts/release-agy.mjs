@@ -29,7 +29,7 @@ const PUBLISH_NPM = args.includes("--publish-npm");
 const notesArg = args.find((a) => a.startsWith("--notes="));
 const CUSTOM_NOTES = notesArg ? notesArg.slice("--notes=".length) : "";
 
-const INCLUDE_ITEMS = ["README.md", "LICENSE", "package.json", ".gitignore", "plugin", "src", "dist", "scripts", "tests"];
+const INCLUDE_ITEMS = ["README.md", "LICENSE", "package.json", ".gitignore", ".github", "plugin", "src", "dist", "scripts", "tests"];
 
 function resolveNpmUserConfig() {
   if (process.env.NPM_CONFIG_USERCONFIG && fs.existsSync(process.env.NPM_CONFIG_USERCONFIG)) {
@@ -124,7 +124,29 @@ if (srcBytes !== outBytes) {
 }
 console.log(`  ✅ README 单一真源核对通过（${outBytes} B）`);
 
-// 4. npm publish --dry-run 校验
+// 4. npm pack --dry-run 产物结构断言（防止缺 dist/plugin/bin 文件发布事故）
+const packOut = runCmd(NPM_BIN, ["pack", "--dry-run", "--json"], { cwd: OUT_DIR });
+const packInfo = JSON.parse(packOut);
+const packedPaths = new Set((packInfo?.[0]?.files || []).map((f) => f.path));
+const mustHave = [
+  "README.md",
+  "LICENSE",
+  "scripts/install-plugin.mjs",
+  "plugin/plugin.json",
+  "plugin/hooks.json",
+  "plugin/mcp_config.json",
+  "dist/mcp-server.mjs",
+  "dist/hook-dispatch.mjs",
+  "dist/workbench.html",
+];
+const missing = mustHave.filter((f) => !packedPaths.has(f));
+if (missing.length > 0) {
+  console.error(`❌ npm pack 产物缺失必选文件：${missing.join(", ")}`);
+  process.exit(1);
+}
+console.log(`  ✅ npm pack 产物结构断言通过（${packedPaths.size} 个文件，必选文件齐全）`);
+
+// 5. npm publish --dry-run 校验
 runCmd(NPM_BIN, ["publish", "--dry-run"], { cwd: OUT_DIR });
 console.log(`  ✅ npm publish --dry-run 通过（目录：${path.relative(ROOT, OUT_DIR)}）`);
 

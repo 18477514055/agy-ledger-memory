@@ -15,70 +15,62 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 
 import {
-  conformProjectLedger,
-  getProjectStatus,
-  initProjectLedger,
-  migrateProjectLedger,
-  readManifest,
-  resolveProjectRoot,
-  setSessionLock,
-} from "../core/project.js";
-import { resolveEffectiveSettings, SETTING_SPECS } from "../core/settings.js";
-import { writeCapabilityManifest } from "../core/capabilities.js";
-import { triggerDaemonSpawnQuietly } from "../core/daemon-bridge.js";
-import {
-  buildCardIndex,
-  listCards,
-  readCard,
-  renderGoalTree,
-  writeCard,
-} from "../core/cards.js";
-import {
+  SETTING_SPECS,
   appendJournalEntry,
   archiveActiveEntries,
-  executeTriage,
-  getPrincipleAuthStatus,
-  proposePrinciple,
-  readCoreDocument,
-  writeActiveLedger,
-  writeHandoff,
-  writePrinciplesWithAuth,
-  writeProblemNote,
-} from "../core/ledger.js";
-import {
-  listExtensions,
-  readExtension,
-  registerExtension,
-  removeExtension,
-  writeExtension,
-} from "../core/extensions.js";
-import {
-  queryActivityLogs,
-  recallTranscript,
-  recordCapsuleMatter,
-  renderCapsuleText,
-  writeTurnSummaryL1,
-} from "../core/logs-capsule.js";
-import { loadCycleState, runHighFidelityCompaction } from "../core/compactor.js";
-import { searchMemory } from "../core/search.js";
-import { markLedgerProgress } from "../core/injection.js";
-import {
   boardActivityLogs,
   boardArchiveInventory,
   boardCapsulesAndHandoffsList,
   boardReadOnlyFile,
   boardShadowedIndex,
   broadcastSettingsToAll,
+  buildCardIndex,
+  conformProjectLedger,
   decidePrincipleProposal,
+  executeTriage,
   getMemoryItemDetail,
+  getPrincipleAuthStatus,
+  getProjectStatus,
   getWorkbenchBootstrap,
   grantPrincipleAuthWindow,
+  initProjectLedger,
+  listCards,
   listCoreMemoryItems,
+  listExtensions,
   listPrincipleProposals,
+  loadCycleState,
   manageExtensionFromBoard,
+  markLedgerProgress,
+  migrateProjectLedger,
+  proposePrinciple,
+  queryActivityLogs,
+  readCard,
+  readCoreDocument,
+  readExtension,
+  readManifest,
+  recallTranscript,
+  recordCapsuleMatter,
+  registerExtension,
+  removeExtension,
+  renderCapsuleText,
+  renderGoalTree,
+  resolveEffectiveSettings,
+  resolveProjectRoot,
+  runHighFidelityCompaction,
   saveOrPreviewMemoryItem,
   savePanelSettings,
-} from "../core/board-service.js";
+  searchMemory,
+  setSessionLock,
+  writeActiveLedger,
+  writeCapabilityManifest,
+  writeCard,
+  writeExtension,
+  writeHandoff,
+  writePrinciplesWithAuth,
+  writeProblemNote,
+  writeTurnSummaryL1,
+} from "@ledger-memory/core";
+import { triggerDaemonSpawnQuietly } from "../core/daemon-bridge.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const WORKBENCH_APP_URI = "ui://ledger/workbench.html";

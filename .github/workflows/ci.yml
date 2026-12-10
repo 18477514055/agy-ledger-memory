@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout agy-ledger-memory
+        uses: actions/checkout@v4
+        with:
+          path: agy-ledger-memory
+
+      - name: Checkout ledger-memory (single-source @ledger-memory/core)
+        uses: actions/checkout@v4
+        with:
+          repository: 18477514055/ledger-memory
+          path: ledger-memory
+
+      - name: Checkout dsh-ledger-memory (for bidirectional compat)
+        uses: actions/checkout@v4
+        with:
+          repository: 18477514055/dsh-ledger-memory
+          path: dsh-ledger-memory
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        working-directory: agy-ledger-memory
+        run: npm install --no-audit --no-fund
+
+      - name: Build single-source bundle
+        working-directory: agy-ledger-memory
+        run: npm run build
+
+      - name: Run all 7 test suites
+        working-directory: agy-ledger-memory
+        env:
+          DSH_LEDGER_REPO: ${{ github.workspace }}/dsh-ledger-memory
+        run: npm run test:all
+
+      - name: Dry-run sanitized release + npm pack assertions
+        working-directory: agy-ledger-memory
+        run: npm run release:dry

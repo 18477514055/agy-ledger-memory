@@ -13,13 +13,13 @@ import {
   getDefaultSettings,
   normalizeSettings,
   savePanelSettings,
-} from "../src/core/settings.js";
+} from "@ledger-memory/core";
 import {
   EPILOGUE_MAX_CHARS,
   detectEpilogueTriggers,
   isMemoryQueryTool,
   renderEpilogueHook,
-} from "../src/core/epilogue.js";
+} from "@ledger-memory/core";
 import {
   anchorFiles,
   declaredDateMs,
@@ -27,23 +27,23 @@ import {
   maxDecisionRefOf,
   ranksOf,
   renderSurfaceMap,
-} from "../src/core/file-anchor.js";
+} from "@ledger-memory/core";
 import {
   readCapabilityManifest,
   renderUnenabledCapabilitiesAndUpgrade,
   writeCapabilityManifest,
-} from "../src/core/capabilities.js";
-import { backupBeforeWrite, backupPathOf, isHotFile } from "../src/core/backup.js";
-import { syncManifestMirror, verifyManifestMirror } from "../src/core/manifest-mirror.js";
-import { refuseMemoryRoleCollision } from "../src/core/memory-role-guard.js";
+} from "@ledger-memory/core";
+import { backupBeforeWrite, backupPathOf, isHotFile } from "@ledger-memory/core";
+import { syncManifestMirror, verifyManifestMirror } from "@ledger-memory/core";
+import { refuseMemoryRoleCollision } from "@ledger-memory/core";
 import {
   boardActivityLogs,
   boardArchiveInventory,
   boardCapsulesAndHandoffsList,
   boardReadOnlyFile,
   boardShadowedIndex,
-} from "../src/core/board-service.js";
-import { buildExternalCompactionBundle, inspectCompactionHistory } from "../src/core/external-compactor.js";
+} from "@ledger-memory/core";
+import { buildExternalCompactionBundle, inspectCompactionHistory } from "@ledger-memory/core";
 import {
   decodeKey,
   encodeKey,
@@ -51,7 +51,7 @@ import {
   newProjectId,
   scanFingerprints,
   stampFingerprint,
-} from "../src/core/fingerprint.js";
+} from "@ledger-memory/core";
 import {
   conformProjectLedger,
   getProjectStatus,
@@ -63,14 +63,14 @@ import {
   resolveProjectPaths,
   resolveProjectRoot,
   setSessionLock,
-} from "../src/core/project.js";
+} from "@ledger-memory/core";
 import {
   buildCardIndex,
   parseMarkdownSections,
   readCard,
   renderGoalTree,
   writeCard,
-} from "../src/core/cards.js";
+} from "@ledger-memory/core";
 import {
   PRESERVE_HEADING,
   appendJournalEntry,
@@ -90,8 +90,8 @@ import {
   writeHandoff,
   writePrinciplesWithAuth,
   writeProblemNote,
-} from "../src/core/ledger.js";
-import { listExtensions, readExtension, registerExtension, removeExtension, writeExtension } from "../src/core/extensions.js";
+} from "@ledger-memory/core";
+import { listExtensions, readExtension, registerExtension, removeExtension, writeExtension } from "@ledger-memory/core";
 import {
   appendActivityLog,
   estimateTranscriptPressure,
@@ -101,20 +101,20 @@ import {
   renderCapsuleText,
   renderRecentWorkSection,
   writeTurnSummaryL1,
-} from "../src/core/logs-capsule.js";
-import { searchMemory } from "../src/core/search.js";
+} from "@ledger-memory/core";
+import { searchMemory } from "@ledger-memory/core";
 import {
   assemblePostCompactionContext,
   buildPreInvocationInjection,
   buildSessionStartInjection,
   renderActiveForInjection,
   splitMarkdownBlocks,
-} from "../src/core/injection.js";
+} from "@ledger-memory/core";
 import {
   detectStaleLedgerBanners,
   extractCycleTailFocus,
   renderPostCompactionFourQuestions,
-} from "../src/core/tail-focus.js";
+} from "@ledger-memory/core";
 import { handleHookEvent } from "../src/hooks/dispatch.mjs";
 import { MODEL_TOOL_NAMES } from "../src/mcp/server.js";
 

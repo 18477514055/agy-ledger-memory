@@ -10,15 +10,15 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { extractFingerprint, stampFingerprint } from "../src/core/fingerprint.js";
-import { initProjectLedger, readManifest, resolveProjectPaths } from "../src/core/project.js";
-import { verifyManifestMirror } from "../src/core/manifest-mirror.js";
-import { refuseMemoryRoleCollision } from "../src/core/memory-role-guard.js";
-import { archiveActiveEntries, decayExpiredTriageKeep, executeTriage, writeActiveLedger } from "../src/core/ledger.js";
-import { runHighFidelityCompaction } from "../src/core/compactor.js";
-import { BOARD_MAX_FILE_BYTES, boardReadOnlyFile } from "../src/core/board-service.js";
-import { assemblePostCompactionContext, markFileModified } from "../src/core/injection.js";
-import { getDefaultSettings } from "../src/core/settings.js";
+import { extractFingerprint, stampFingerprint } from "@ledger-memory/core";
+import { initProjectLedger, readManifest, resolveProjectPaths } from "@ledger-memory/core";
+import { verifyManifestMirror } from "@ledger-memory/core";
+import { refuseMemoryRoleCollision } from "@ledger-memory/core";
+import { archiveActiveEntries, decayExpiredTriageKeep, executeTriage, writeActiveLedger } from "@ledger-memory/core";
+import { runHighFidelityCompaction } from "@ledger-memory/core";
+import { BOARD_MAX_FILE_BYTES, boardReadOnlyFile } from "@ledger-memory/core";
+import { assemblePostCompactionContext, markFileModified } from "@ledger-memory/core";
+import { getDefaultSettings } from "@ledger-memory/core";
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "agy-mutation-probes-"));
 process.env.AGY_LEDGER_DATA_DIR = path.join(tmpRoot, "plugin-data");

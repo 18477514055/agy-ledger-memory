@@ -14,6 +14,29 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 const distDir = path.join(rootDir, "dist");
 
+function resolveCoreEntry() {
+  const candidates = [
+    process.env.LEDGER_CORE_DIR ? path.join(process.env.LEDGER_CORE_DIR, "src", "index.js") : null,
+    process.env.LEDGER_CORE_DIR ? path.join(process.env.LEDGER_CORE_DIR, "index.js") : null,
+    path.resolve(rootDir, "../ledger-memory/packages/core/src/index.js"),
+    path.resolve(rootDir, "node_modules/@ledger-memory/core/src/index.js"),
+  ].filter(Boolean);
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return c;
+  }
+  throw new Error(
+    "未找到 @ledger-memory/core 单一真源！请将主仓库 ledger-memory 放在同级目录，或设置环境变量 LEDGER_CORE_DIR。"
+  );
+}
+
+const coreEntryPath = resolveCoreEntry();
+const coreAliasPlugin = {
+  name: "ledger-core-single-source",
+  setup(build) {
+    build.onResolve({ filter: /^@ledger-memory\/core$/ }, () => ({ path: coreEntryPath }));
+  },
+};
+
 fs.mkdirSync(distDir, { recursive: true });
 
 // 1. 打包自包含 MCP Server（ESM + createRequire 垫片兼容 CJS 子依赖）
@@ -24,6 +47,7 @@ await esbuild.build({
   format: "esm",
   target: "node22",
   outfile: path.join(distDir, "mcp-server.mjs"),
+  plugins: [coreAliasPlugin],
   banner: {
     js: `import { createRequire as __cr } from "node:module"; const require = __cr(import.meta.url);`,
   },
@@ -38,6 +62,7 @@ await esbuild.build({
   format: "esm",
   target: "node22",
   outfile: path.join(distDir, "hook-dispatch.mjs"),
+  plugins: [coreAliasPlugin],
   minify: false,
 });
 
