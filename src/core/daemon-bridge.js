@@ -116,37 +116,25 @@ export async function tryDispatchAgyHookViaDaemon(eventName, payload = {}, { tim
     port: st.port,
     urlPath: "/api/hooks/dispatch",
     token: st.token,
-    body: {
-      event: eventName,
-      payload: { ...payload, platform: "antigravity" },
-    },
+    // 旧服务端不识别这个事件，返回 unhandled，不会先写一次旧状态再被本地重放。
+    body: { event: 'HookLifecycleV5', payload: agyPayload(eventName, payload) },
     timeoutMs,
-  });
-  if (!res.ok || !res.data?.ok) {
-    return { ok: false, fallback: true };
-  }
+  }).catch(() => ({ ok: false }));
   const d = res.data;
-  // 转换为 Antigravity 原生 Hook stdout 协议格式
-  if (eventName === "SessionStart" || eventName === "PreInvocation") {
-    return {
-      ok: true,
-      fallback: false,
-      output: d.injectSteps?.length ? { injectSteps: d.injectSteps } : {},
-    };
-  }
-  if (eventName === "PreToolUse") {
-    return {
-      ok: true,
-      fallback: false,
-      output: d.decision === "force_ask" ? { decision: "force_ask", reason: d.reason } : { decision: "allow" },
-    };
-  }
-  if (eventName === "Stop") {
-    return {
-      ok: true,
-      fallback: false,
-      output: d.decision === "continue" ? { decision: "continue", reason: d.reason } : { decision: "stop" },
-    };
-  }
-  return { ok: true, fallback: false, output: {} };
+  if (!res.ok || !d?.ok || d.unhandled || d.hookProtocol !== 5) return { ok: false, fallback: true };
+  return { ok: true, fallback: false, output: agyOutput(d) };
+}
+
+// 由调用端取会话环境，绝不读取常驻 daemon 进程的会话身份。
+export function agyPayload(eventName, payload = {}) {
+  return {
+    ...payload, platform: 'antigravity', hookEventName: eventName || payload.hookEventName,
+    conversationId: payload.conversationId || payload.sessionId || payload.session_id || process.env.AGY_CONVERSATION_ID,
+  };
+}
+
+export function agyOutput(d) {
+  if (d.event === 'BeforeTool') return d.decision === 'force_ask' ? { decision: d.decision, reason: d.reason } : { decision: 'allow' };
+  if (d.event === 'TurnStop') return d.decision === 'continue' ? { decision: d.decision, reason: d.reason } : { decision: 'stop' };
+  return d.injectSteps?.length ? { injectSteps: d.injectSteps } : {};
 }

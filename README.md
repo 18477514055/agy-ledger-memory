@@ -1,64 +1,44 @@
-# agy-ledger-memory（Antigravity 项目台账记忆插件）
+# agy-ledger-memory（Antigravity 项目台账）
 
-面向 **Antigravity（反重力）** 的项目级统一记忆与台账工作流插件。**v3.1.0** —— 构建时直接引用 [ledger-memory](https://github.com/18477514055/ledger-memory) 主仓库 `packages/core` 单一真源（不再维护重复拷贝），100% 支持 **V4 中立协议**（`.ledger-memory.json` + `ledger-fp-*`）并**向下无损兼容** DSH V3/V2 协议（`.dsh-ledger.json` + `dsh-fp-*`）。
+项目进展、决策、经验教训和目标保存在项目目录中，供 Antigravity、DSH、Codex 和 Pi 共同使用。会话自己的工作现场、回执、压缩周期和欠账按平台与会话分开。构建时使用 [ledger-memory 主仓库](https://github.com/18477514055/ledger-memory) 的 `packages/core`，打包后无需安装常驻服务。
 
-管的不是对话记录，是**项目自身的记忆载体 —— 台账**。插件不预设模板：台账的文件划分、命名与字段结构由模型初始化时依项目类型自行确定；插件只承担**检测、注入、回写、归档与跨端协同**等流程性职责。
+**协议与迁移。** 支持 V5 的卡片状态、动态唤醒、热现场与按块归档，保留 V4 中立清单（`.ledger-memory.json`）和 DSH V3/V2（`.dsh-ledger.json`）读取路径。新项目默认采用 V4 隔离目录；开局不会自动升级既有项目。确认要升级后，先用 `ledger_migrate({op:"v5"})` 查看待补卡，再按响应分批 `v5_commit`；若没有待补卡，第一步即可完成升级。扁平项目不在源码根生成 V5 热现场或工作量文件。
 
----
+## 五个已注册的生命周期钩子
 
-## 它真正兑现的三件事
-
-### 一、Antigravity 里"换对话不丢进度"—— 靠的是记忆按项目统一，不是交接单
-
-同一个项目的记忆是**一份**（活跃台账 + 决策卡片 + 回合流水 + 经验教训 + 活动日志），**不按会话分家**：
-
-- **开局即推**：`SessionStart` 注入当前状态全文，新会话不必等谁交代；
-- **每拍续推**：`PreInvocation` 把台账正文与「最近的工作」按需推送，**内容未变更则不重推**（保住 prompt 缓存）；
-- **写入不互吞**：写入带 `revision` 校验 —— 你没见过的其他会话条目不会被覆盖，而是自动保留进「其他会话的进展」；
-- **跨端无损**：Antigravity 写的台账，DSH / Codex / Pi 立刻读得到（V4 协议 + 共享 core）。
-
-### 二、五道 Lifecycle 钩子 —— 在"会出错的那一刻"动手，而不是事后补
-
-| Hook | 它在做什么 |
+| [Antigravity Hook](https://antigravity.google/docs/hooks/) | 行为 |
 |---|---|
-| `SessionStart` | 注入台账与记忆面地图，新会话说第一句话之前就已经知道项目现状 |
-| `PreInvocation` | 每拍按需注入；末尾可挂**选择性尾钩（epilogue，≤420 字）**——只在「用户纠正 / 阈值口径 / 历史决策 / 刚压缩完」四类信号命中时开口 |
-| `PreToolUse` | **`PRINCIPLES.md` 物理防线**：绕过 `ledger_propose_principle` 直接改写根本原则 ⇒ 拦下 |
-| `PostToolUse` | L2/L3 采集（改过哪些文件、调过哪些工具）+ **报错胶囊**：报错原文落盘，压缩后仍可追 |
-| `Stop` | **收尾强追回**：本回合改了工作区文件却没落盘台账 ⇒ 拦下并明说要调 `ledger_write` / `ledger_log_write` |
+| `SessionStart` | 按预算注入活跃台账、记忆地图、热现场与交接指针。未初始化时提供操作提示，不自行建账。 |
+| `PreInvocation` | 把 `lastUserInput` 作为用户原话交给共享内核。按当前任务、近期查看或修改的文件和报错唤醒相关 V5 卡；同步台账变化、回执及压后上下文。模型调用序号 `invocationNum` 不当作新用户轮次。 |
+| `PreToolUse` | 对未经授权的原则写入返回 `force_ask`，由宿主请求确认。它不是 OS 文件权限。 |
+| `PostToolUse` | 采集文件与工具活动，错误原文进入限长胶囊。失败、预览或跳过的操作不记为修改或成功落盘；成功查记忆后静默本轮自检尾钩。 |
+| `Stop` | 开启 `stopRecoveryGate` 时，成功改过工作文件而缺少正文或分流的正常结束回合，返回一次 `continue`，只提示缺项。取消、执行错误、仍有后台任务及已在续跑时放行。 |
 
-★ 为什么钩子比提示词可靠：**提示词只能提醒，钩子能拒绝**。`Stop` 与 `PreToolUse` 是**物理**拦截，不是"建议"。
+**收尾示例。** 修改源码后用 `ledger_write({target:"active",mode:"append",content:"…"})` 更新当前进展，再用 `ledger_triage` 分流保留、暂存和不再需要的内容，两者先后顺序不限。后续再次修改工作文件会重新产生两项义务。成功的 `ledger_log_write` 或卡片写入可以满足压缩周期的落盘检查，但不能抵消正文义务。写正文或 L1 时可附 `hotState` 记录当前游标和下一步。
 
-### 三、压缩之后还记得刚才做完什么 —— tail-focus + 逐字胶囊 + 外部接力压缩
+**主动唤醒与去重。** 可用 `ledger_write` 为决策卡添加 `v5.triggers`、`v5.files`、`v5.summary`。命中时注入简短结论，不因工具循环反复重贴同一卡片。纠错、数字口径、历史决定或压后首拍可触发独立的 `epilogueHook`。L2/L3/L4 日志保留平台与原会话短 ID；L4 内容受 `logLevels` 和 `userMsgMaxChars` 限制，不是完整转录。
 
-长对话最先崩的不是"记得多不多"，而是四条底线：**准确性 · 可回溯 · 延续性 · 主动回查**。
+## 压前固化与压后恢复
 
-| 底线 | 在本插件里靠什么成立 |
-|---|---|
-| **准确性** | 结论带证据；口径由自检自己数，不照抄报告 |
-| **可回溯** | 压缩**之前**把用户原话、报错原文、变更文件清单落成**逐字胶囊**；被压段留 `seq` 区间，可用 `ledger_recall` 读回逐字原文 |
-| **延续性** | 台账持续注入 + `tail-focus` **压后焦点保护** + 归档只追加不删除 + 交接单推进新会话首轮 |
-| **主动回查** | 索引是**推给模型**的：记忆面地图 + 六维文件锚定（哪个记忆面有材料、该先读哪份、**还有哪些没读**） |
+这里没有注册宿主 `PreCompact` / `PostCompact`。Antigravity 的实际路径是 **`PreInvocation` 观察本会话 `transcriptPath`**：
 
----
+1. 根据转录中的 token 读数和压缩上限计算水位。达到高档（Antigravity 默认 90%）且启用 `autoCompact`、`highFidelityCompact` 时，提前保存胶囊并提示缺项。预固化不推进压缩周期，不提前消耗 keep。工作量只使用净 `output_tokens` 的新增量，不把输入与缓存读数计入产出。
+2. 检测到新 `CHECKPOINT` 或满足阈值的 token 骤降后，再登记压缩周期，按窗口预算恢复尾段焦点、保留清单、台账、近期进展、胶囊和被压段索引。可通过 `ledger_recall` 先查 `index` 再按 `events` 取回原文。
+3. 转录缺失、读取失败或宿主在两次调用间突然压缩时，不能保证提前获知或恢复全部原文。插件不阻止 Antigravity 自动压缩。共享内核另支持有明确压缩回调的平台。
 
-## 功能明细
+相关设置：`compactionLimitTokens`、`highFidelityCompactRatio`、`pressureTiers`、`enableTailFocus`、`reinjectMaxChars`、`blockInjection`、`fileAnchor`、`epilogueHook`、`stopRecoveryGate`。可选外部接力压缩器 `agyExternalCompactor` 默认关闭。
 
-| 具体场景 | 处理方式 |
-|---|---|
-| 新会话接不上前一会话的进度 | `SessionStart` 注入活跃台账全文；未变更不重注 |
-| 长对话中途被压缩，丢掉"刚做完什么" | `tail-focus` 压后焦点保护 + 压缩后重注「最近的工作」（真实时间戳、倒序、明说"已做过不要重做"） |
-| 台账越写越长读不完 | 超阈值把最旧的已完成条目移入归档 `YYYY-MM/weekN`，**只追加不删除** |
-| 细节被压缩抹掉 | 压缩前落**逐字胶囊**（含报错原文），压缩后与台账一并注回 |
-| 想跨会话查一条旧结论 | `ledger_search`（零 AI 全记忆面检索；分数只表示字面重合，**不表示它就是答案**） |
-| 想让压缩更聪明 | 可选挂**外部高保真接力压缩器**（`agyExternalCompactor`），默认不启用 |
-| 仅为一次性排查、不构成项目 | `ledger_note` 生成**问题记录**（现象 → 根因 → 结论 → 处理过程），不建台账 |
-| 需要看历史 | 工作台四大**只读**回溯视图：归档 / 胶囊与交接 / L0–L4 日志 / 被压段 |
-| 想审计"谁改了什么" | 只追加的 L0–L4 活动日志（L4 存**用户原话全量**），永不注入上下文 |
+## 本地与 Daemon 双路径
 
-### 23 个 MCP 工具（实测清单）
+- 优先向本机 `127.0.0.1` 的 Ledger Memory Daemon 发送 `HookLifecycleV5` 封装。支持该协议的服务端返回 `hookProtocol: 5`。旧版服务端把封装视为未知事件，客户端改用内置内核，避免旧逻辑先消费一次事件。
+- 服务不可达、响应异常或超时时也使用内置内核。两条路径共享 `dispatchHookLifecycle`，均遵守平台暂停设置。`LEDGER_NO_DAEMON_BRIDGE=1` 强制本地；`LEDGER_NO_AUTO_DAEMON=1` 禁止自动拉起服务。
+- 使用宿主 `conversationId`，兼容 `sessionId`、`session_id` 及插件进程的 `AGY_CONVERSATION_ID`。会话键统一为 `antigravity:<id>`。缺少路径时只沿用该会话的已知转录；多项目并行时向 MCP 显式传 `conversationId` 和 `projectRoot`，尤其是宿主没有传递会话环境变量时。
 
-```
+## MCP 工具与工作台
+
+23 个标准模型工具：
+
+```text
 ledger_init      ledger_status    ledger_read      ledger_write     ledger_archive
 ledger_compact   ledger_conform   ledger_log       ledger_log_write ledger_recall
 ledger_search    ledger_index     ledger_triage    ledger_handoff   ledger_note
@@ -66,71 +46,26 @@ ledger_goals     ledger_lessons   ledger_lock      ledger_migrate   ledger_exten
 ledger_checkpoint  ledger_propose_principle        ledger_principles_access
 ```
 
-★ 另有 **17 个物理隔离工作台工具**（`visibility: ["app"]`，只在侧边栏 MCP App 内可见，不进模型工具表）。
+`ledger_archive({plan:true})` 先看可归档区块与冷却候选，再带当前 `ifRevision` 和 `blocks` 确认选择。`ledger_search` 用于找线索，重要结论请用 `ledger_read` 核对。一次性排查可用 `ledger_note`，无需建项目。另有 MCP App 工作台入口和 17 个仅供工作台调用的工具，可查看归档、胶囊、交接、日志和被压段。独立桌面控制台见 [记忆枢纽 Releases](https://github.com/18477514055/ledger-memory/releases)。
 
-### 设置面：按平台独立配置
+## 安装与源码验收
 
-设置项按「**本平台专属**」与「**跨平台通用**」明确分区，互不串改。实测设置面里已经同时存在：
-
-- 本平台：`enableTailFocus` · `agyExternalCompactor` · `daemonPort` · `daemonIdleExitMinutes`
-- 跨平台：`epilogueHook` · `blockInjection` · `fileAnchor` · `highFidelityCompact` · `maxActiveLines` · `logLevels`
-- 面向同系列其他端：`codexPreCompactSolidify` · `codexPostCompactReinject` · `piBlockPrinciplesToolCall` · `piRegisterSlashLedger` · `piSyncSessionOnStart` · `opencodeToolExecuteGuard` · `dshDaemonBridgeSync`
-
-⇒ 一处配置，四个端的策略都能定 —— 因为**它们共享同一份 core 与同一份设置面**。
-
----
-
-## 与本地 Daemon 协同
-
-优先桥接本地 **Ledger Memory Daemon**（[主仓库](https://github.com/18477514055/ledger-memory) 提供的 `127.0.0.1` 服务：Streamable HTTP MCP + Hook API + Board API）：
-
-- **在线**：走 Daemon，各平台共享同一份运行时状态与看板；
-- **离线 / 未安装**：**毫秒级优雅降级**到内置 core —— 功能照常，只是少了跨平台视图，**绝不报错、绝不卡住回合**。
-
----
-
-## 安装与更新
+已发布版（功能以 npm 上的包版本为准）：
 
 ```bash
-# 国内高速镜像（推荐）
-npm install -g agy-ledger-memory --registry=https://registry.npmmirror.com
-agy-ledger-memory
-
-# 或 npm 官方源
 npm install -g agy-ledger-memory
 agy-ledger-memory
 ```
 
-装完在 Antigravity 里启用插件即可，无需手工改配置。
+在 Antigravity 启用插件。源码开发使用 Node.js ≥ 22.12，将 `ledger-memory` 主仓库与本项目并排放置，两边安装开发依赖后运行：
 
----
+```bash
+node scripts/build.mjs
+node tests/agy-parity.test.mjs
+```
 
-## 桌面控制台与同系列生态
+验收脚本使用临时项目、临时数据家和本地回环监听器，覆盖内置逻辑、真实 Daemon HTTP 路由、旧服务模拟、双路径切换与构建产物 stdin/stdout，不改宿主配置。它验证钩子协议，不代表已在真实 IDE 长会话中触发自动压缩。
 
-- **「记忆枢纽（Ledger Core）」独立桌面控制台**：[GitHub Releases](https://github.com/18477514055/ledger-memory/releases)
-  —— 一处查看本机所有项目的记忆、四大只读回溯视图、按平台独立设置、工具审计。**关掉它不影响本插件**（三个进程各自独立）。
-- **跨平台主仓库**（Core + Daemon + 桌面端 + DSH / Antigravity / Codex / Pi 全系列适配）：
-  [github.com/18477514055/ledger-memory](https://github.com/18477514055/ledger-memory)
+## 同系列与许可证
 
-| 平台 | npm 包 |
-|---|---|
-| DeepSeek Harness (DSH) | `dsh-ledger-memory` |
-| **Antigravity（本插件）** | **`agy-ledger-memory`** |
-| OpenAI Codex CLI | `codex-ledger-memory` |
-| Pi Coding Agent | `pi-ledger-memory` |
-
----
-
-## 已知边界（不粉饰）
-
-1. **提示词级干预 ≠ 机制级强制**：`PreInvocation` 的尾钩只是把"先查原文"放到注意力最近的位置；真正能拒绝的只有 `PreToolUse` / `Stop` 这两道。
-2. **压缩质量取决于胶囊**：不落盘就没有胶囊，被压掉的那段就只剩摘要 —— 所以「先记台账，再压缩」是硬门，不是建议。
-3. **跨端共享的是文件与运行时状态，不是进程内存**：会话身份必须落盘，否则会出现"两边指纹各存一份、对方一写就整份重注"。
-4. **能力取决于宿主钩子**：Antigravity 给到的 Lifecycle 比只支持 MCP 的宿主多，所以这里的拦截与采集更强 —— 这是宿主差异，不是插件差异。
-5. **主线零外部模型**：默认路径不做任何外部模型调用；任何"再让模型判一次"的能力都只能是旁路加分项（默认关、失败即降级）。
-
----
-
-## License
-
-MIT
+DSH：`dsh-ledger-memory` · Antigravity：`agy-ledger-memory` · Codex：`codex-ledger-memory` · Pi：`pi-ledger-memory`。许可证：MIT。

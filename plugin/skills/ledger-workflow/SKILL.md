@@ -5,17 +5,17 @@ description: 项目台账（Ledger Memory）完整工作流技能：覆盖原 DS
 
 # 项目台账工作流技能（`ledger-workflow`）
 
-本技能将 DSH `dsh-ledger-memory` v1.7.0 的 12 个 `/ledger` 子命令与 23 个 MCP 工具完整映射到 Antigravity 工作流：
+参考 DSH 1.9.0 的 12 个 `/ledger` 子命令，使用 Antigravity 的 MCP 工具与生命周期事件完成相应操作。胶囊固化不会替宿主裁剪上下文。
 
 ## 一、12 个高频指令映射表
 
 | 用户意图 / 原 `/ledger` 子命令 | 对应 MCP 工具与执行步骤 |
 |---|---|
-| `status`（看台账状态） | 调用 `ledger_status` 报告 V3/V2、修订号、行数上限、卡片数与锁状态 |
+| `status`（看台账状态） | 调用 `ledger_status` 报告协议代次、修订号、行数上限、卡片数与锁状态 |
 | `show`（看活跃台账全文） | 调用 `ledger_read({target:"active"})` 输出活跃台账正文 |
-| `init`（初始化台账） | 先向使用者确认，再调用 `ledger_init`（默认 V3 记忆隔离目录；老布局传 `layout:"flat"`） |
+| `init`（初始化台账） | 先向使用者确认，再调用 `ledger_init`（默认 V4 中立清单与隔离目录；老布局传 `layout:"flat"`） |
 | `update`（写回本回合进展） | 先 `ledger_read` 拿 `revision`，调用 `ledger_write` 更新台账 + `ledger_log_write` 记 L1 小结 + `ledger_triage` 分流 |
-| `archive`（归档旧条目） | 调用 `ledger_archive` 将最旧已完成条目移入 `_ledger-archive/YYYY-MM/weekN`（只追加不删除） |
+| `archive`（归档旧条目） | `ledger_archive({plan:true})` 列出可选块；用本次返回的 `revision` 作 `ifRevision`，传 `blocks:["B2"]`，默认留指针。冲突时重新预览，不能原样重试。 |
 | `compact`（高保真压缩固化） | 确认已落盘台账后调用 `ledger_compact` 固化逐字胶囊；常规工作顺应官方压缩线，官方自动压缩或手动 `/compact` 后插件将按窗口预算自动重注核心记忆与胶囊 |
 | `light`（轻量分流压缩） | 调用 `ledger_triage` 把近期细节落入 `_stash/` 并固化胶囊 |
 | `log`（查五档活动日志） | 调用 `ledger_log({level:"all"|"L0"|"L1"|"L2"|"L3"|"L4"})` |
@@ -28,3 +28,6 @@ description: 项目台账（Ledger Memory）完整工作流技能：覆盖原 DS
 1. **查项目记忆**：先 `ledger_search({query:"..."})` 零 AI 确定性定位，再 `ledger_read` 读原文。
 2. **查被压缩历史原文**：先 `ledger_recall({mode:"index"})` 看逐事件索引，再用 `ledger_recall({mode:"events", seqs:[...]})` 精准读回。
 3. **打开可视化工作台**：调用 `open_ledger_workbench` 在右侧辅助栏或全局页打开看板、原则审批与设置面板。
+
+## 三、V5 记忆维护
+写入决策时可传 `v5`（状态、触发词、范围、文件与简短结论）。用 `ledger_lessons` 的 `revise` 纠偏、`supersede` 替代、`retire` 退役。写入或 L1 小结可附 `hotState`，保留当前游标、下一步和已排除的死路。只在用户决定升级后调用 `ledger_migrate({op:"v5"})`；逐批核实再用 `v5_commit` 补齐，待补为空时自动更新清单版本。

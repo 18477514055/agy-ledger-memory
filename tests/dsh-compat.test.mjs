@@ -1,5 +1,5 @@
 /**
- * 与原 DSH 插件真实源码及真实仓库的 100% 双向读写互操作裁判测试（dsh-compat.test.mjs）
+ * 与原 DSH 插件源码双向读写互操作裁判测试，不使用任何真实项目的内部记忆。
  *
  * 严格约束：
  * - 对外部 DSH 源码目录（通过环境变量 DSH_LEDGER_REPO 指定）全程只读、绝不写一个字节；
@@ -23,34 +23,41 @@ const DSH_REPO = process.env.DSH_LEDGER_REPO || "";
 const DSH_LIB = DSH_REPO ? path.join(DSH_REPO, "lib") : "";
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "agy-dsh-bidirectional-"));
 process.env.AGY_LEDGER_DATA_DIR = path.join(tmpRoot, "agy-data");
+process.env.LEDGER_MEMORY_HOME = process.env.AGY_LEDGER_DATA_DIR;
+process.env.LEDGER_MEMORY_ISOLATE_LEGACY = '1';
+process.env.DSH_HOME = path.join(tmpRoot, 'dsh-data');
 
 try {
-  if (!fs.existsSync(path.join(DSH_REPO, ".dsh-ledger.json"))) {
-    console.log("⚠️ 跳过 DSH 实盘与源码双向测试：未找到原仓库路径", DSH_REPO);
-    process.exit(0);
+  assert.ok(DSH_LIB && fs.existsSync(path.join(DSH_LIB,'v5-protocol.js')), '请设置 DSH_LEDGER_REPO 指向 DSH 1.9.0 或更新的源码仓库');
+  const loadDsh = (f) => import(pathToFileURL(path.join(DSH_LIB, f)).href);
+  const dshV5 = await loadDsh('v5-protocol.js');
+  const sample = path.join(tmpRoot, 'sample');
+  const { paths, manifest } = initProjectLedger(sample, {protocol:'v3'});
+  for (let i=1; i<=101; i++) {
+    const key = `D${i}`;
+    const raw = dshV5.applyV5HeaderToText(`## ${key} · 示例\n高保真压缩`, {status:'active'}, {project:manifest.projectId,kind:'decisions',key});
+    fs.writeFileSync(path.join(paths.decisionsDir,`${key}.md`),raw);
   }
-
-  // ═════════════════════════════════════════════════════════════════════════
-  // 部分 1：原 DSH 真实仓库 → AGY 全量只读解析验证（零写入原目录）
-  // ═════════════════════════════════════════════════════════════════════════
-  const manifest = readManifest(DSH_REPO);
-  assert.equal(manifest.protocolVersion, 3);
-  assert.equal(manifest.memoryRoot, "10.项目台账-ledger-memory");
-
-  const status = getProjectStatus(DSH_REPO);
+  writeCard(sample,'goals','g1',{title:'read back',fields:{状态:'进行中'}});
+  writeCard(sample,'lessons','E1',{title:'read back',fields:{类型:'经验',出处:'fixture'}});
+  registerExtension(sample,{id:'demo-ext',name:'示例',mode:'decisions',inject:true});
+  writeTurnSummaryL1(sample,{summary:'synthetic test run',conversationId:'sample'});
+  const status = getProjectStatus(sample);
   assert.equal(status.initialized, true);
   assert.ok(status.counts.decisions > 100);
   assert.ok(status.counts.goals >= 1);
   assert.ok(status.counts.lessons >= 1);
 
   // 1a. 抽检原生决策卡、目标卡、经验教训卡解析
-  const activeDoc = readCoreDocument(DSH_REPO, "active");
+  const activeDoc = readCoreDocument(sample, "active");
   assert.ok(activeDoc.sections.length >= 3);
 
-  const dCards = listCards(DSH_REPO, "decisions");
+  const dCards = listCards(sample, "decisions");
+  assert.equal(dCards.length,101);
   let checkedFp = 0;
   for (const item of dCards.slice(-20)) {
-    const full = readCard(DSH_REPO, "decisions", item.key);
+    const full = readCard(sample, "decisions", item.key);
+    assert.equal(full.v5.status, 'active');
     const fp = extractFingerprint(full.raw);
     if (fp) {
       assert.equal(fp.valid, true, `原生 DSH 指纹校验失败 (${item.key})`);
@@ -60,29 +67,28 @@ try {
   }
   assert.ok(checkedFp > 0);
 
-  const gCards = listCards(DSH_REPO, "goals");
+  const gCards = listCards(sample, "goals");
   assert.ok(gCards.length >= 1 && gCards[0].title.length > 0, "AGY 必须正确解析 DSH 原生目标卡");
-  const lCards = listCards(DSH_REPO, "lessons");
+  const lCards = listCards(sample, "lessons");
   assert.ok(lCards.length >= 1 && lCards[0].fields["类型"], "AGY 必须正确解析 DSH 原生经验教训卡");
 
-  // 1b. 读取原 DSH 真实 extensions/registry.json
-  const realExts = listExtensions(DSH_REPO);
+  // 1b. 临时扩展注册表
+  const realExts = listExtensions(sample);
   assert.ok(realExts.length >= 1, "AGY 必须能读出 DSH 原生 extensions/registry.json 里的扩展记忆");
-  assert.equal(realExts[0].id, "gemini4-gemini3-8-gpt");
+  assert.equal(realExts[0].id, "demo-ext");
 
-  // 1c. 读取原 DSH 真实 _ledger-log/YYYY-MM/weekN/L1-turns.md & L4
-  const dshL1 = queryActivityLogs(DSH_REPO, { level: "L1", limit: 5 });
+  // 1c. 临时项目日志和检索
+  const dshL1 = queryActivityLogs(sample, { level: "L1", limit: 5 });
   assert.ok(dshL1.ok && dshL1.count >= 1, "AGY 必须能直接读取 DSH 原生 L1-turns.md 回合小结");
-  const dshRecent = renderRecentWorkSection(DSH_REPO, 3);
+  const dshRecent = renderRecentWorkSection(sample, 3);
   assert.ok(dshRecent.includes("已经做过了，不要重做") && dshRecent.length > 80);
 
-  const searchRes = searchMemory(DSH_REPO, { query: "高保真压缩", pageSize: 10 });
+  const searchRes = searchMemory(sample, { query: "高保真压缩", pageSize: 10 });
   assert.ok(searchRes.ok && searchRes.total > 0);
 
   // ═════════════════════════════════════════════════════════════════════════
   // 部分 2：直接拉起原 DSH 源码当裁判，做 AGY ⇄ DSH 双向交叉读写实测（全在 tmpDir）
   // ═════════════════════════════════════════════════════════════════════════
-  const loadDsh = (f) => import(pathToFileURL(path.join(DSH_LIB, f)).href);
   const dshFp = await loadDsh("fingerprint.js");
   const dshPart2 = await loadDsh("part2.js");
   const dshBoard = await loadDsh("board-model.js");
@@ -119,6 +125,7 @@ try {
   const memDir = path.join(crossProj, "cross-proj-ledger-memory");
   for (const rel of ["LEDGER.md", "JOURNAL.md", "PRINCIPLES.md", "decisions/D1.md", "goals/g1.md", "lessons/L1.md", "lessons/E1.md"]) {
     const fpCheck = dshFp.readFingerprint3(fs.readFileSync(path.join(memDir, rel), "utf8"));
+    assert.equal(dshFp.verifySeal(fs.readFileSync(path.join(memDir, rel), 'utf8')).ok, true, rel);
     assert.equal(fpCheck.ok, true, `原 DSH readFingerprint3 校验 ${rel} 失败: ${fpCheck.reason}`);
   }
 
@@ -216,7 +223,7 @@ try {
   assert.ok(readCoreDocument(crossProj, "journal").content.includes("原DSH追加的跨端流水条目"));
 
   console.log(
-    `✅ [PASS] AGY ⇄ DSH 100% 双向真实互操作验收全绿！（DSH实盘读: 决策${status.counts.decisions}/目标${status.counts.goals}/教训${status.counts.lessons}/扩展${realExts.length}/L1日志${dshL1.count} · 跨端互写: DSH原生parseGoal/parseLesson/readFingerprint3/boardWrite改写回读全过 · 原仓库零写入）`
+    `✅ [PASS] AGY ⇄ DSH 隔离项目互写：${dCards.length} 张原生 V5 决策卡、三处指纹及 seal、目标与经验教训、看板写回、流水。`
   );
 } finally {
   fs.rmSync(tmpRoot, { recursive: true, force: true });

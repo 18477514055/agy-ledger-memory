@@ -535,6 +535,13 @@ try {
     const l2 = queryActivityLogs(projDir, { level: "L2", conversationId: cid });
     assert.ok(l2.count >= 1, "PostToolUse 必须实时落盘 L2 文件流向");
 
+    // 失败只记尝试与错误，不得凭失败产生欠账。另做一次成功写入测试追回。
+    savePanelSettings({ stopRecoveryGate: true });
+    assert.equal(handleHookEvent("Stop", { conversationId: cid, cwd: projDir, terminationReason: "NO_TOOL_CALL" }).decision, "stop");
+    handleHookEvent("PostToolUse", {
+      conversationId: cid, cwd: projDir, stepIdx: 6,
+      toolCall: { name: "edit_file", args: { Path: path.join(projDir, "src/index.js") } }, error: "",
+    });
     // 默认关闭 stopRecoveryGate -> 放行
     savePanelSettings({ stopRecoveryGate: false });
     assert.equal(handleHookEvent("Stop", { conversationId: cid, cwd: projDir, terminationReason: "NO_TOOL_CALL", continuationActive: false }).decision, "stop");

@@ -35,6 +35,10 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install dependencies for the real daemon parity test
+        working-directory: ledger-memory
+        run: npm install --ignore-scripts --no-audit --no-fund
+
       - name: Install dependencies
         working-directory: agy-ledger-memory
         run: npm install --no-audit --no-fund
@@ -43,7 +47,7 @@ jobs:
         working-directory: agy-ledger-memory
         run: npm run build
 
-      - name: Run all 7 test suites
+      - name: Run regression and lifecycle parity tests
         working-directory: agy-ledger-memory
         env:
           DSH_LEDGER_REPO: ${{ github.workspace }}/dsh-ledger-memory

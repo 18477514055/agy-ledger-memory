@@ -1,7 +1,7 @@
 {
   "name": "agy-ledger-memory",
   "version": "3.1.0",
-  "description": "项目台账（Ledger Memory for Antigravity v3.0.0）—— 对接跨平台 V4 中立协议（100% 向下兼容 DSH V3/V2）与本地按需 Daemon，提供 23 个 MCP 工具、按平台独立配置、epilogue 选择性尾钩、0-100 区块权重与六维文件锚定、tail-focus 压后焦点保护、D303 清单镜像、工作台四大只读回溯视图与外部高保真压缩器。",
+  "description": "Antigravity 项目台账：共享 Ledger Memory V5 内核，兼容 V4 与 DSH V3/V2；本地和 Daemon 双路径提供按任务唤醒、压前固化、压后恢复、原则保护、回合收尾与 MCP 工具。",
   "keywords": [
     "antigravity",
     "ledger",
@@ -44,7 +44,8 @@
     "test:smoke": "node tests/mcp-smoke.test.mjs",
     "test:compact": "node tests/compaction-engine.test.mjs",
     "test:probes": "node tests/mutation-probes.test.mjs",
-    "test:all": "node tests/selftest.mjs && node tests/board.test.mjs && node tests/dsh-compat.test.mjs && node tests/audit.test.mjs && node tests/compaction-engine.test.mjs && node tests/mutation-probes.test.mjs && node tests/mcp-smoke.test.mjs"
+    "test:parity": "node tests/agy-parity.test.mjs",
+    "test:all": "node tests/selftest.mjs && node tests/board.test.mjs && node tests/dsh-compat.test.mjs && node tests/audit.test.mjs && node tests/compaction-engine.test.mjs && node tests/mutation-probes.test.mjs && node tests/mcp-smoke.test.mjs && npm run test:parity"
   },
   "devDependencies": {
     "@ledger-memory/core": "file:../ledger-memory/packages/core",

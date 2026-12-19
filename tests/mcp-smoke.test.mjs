@@ -19,10 +19,15 @@ assert.ok(fs.existsSync(hookPath), "缺少构建产物 dist/hook-dispatch.mjs，
 assert.ok(fs.existsSync(htmlPath), "缺少构建产物 dist/workbench.html，请先运行 build");
 
 const tmpData = fs.mkdtempSync(path.join(os.tmpdir(), "agy-mcp-smoke-"));
+const project = path.join(tmpData, 'project');
+Object.assign(process.env, { LEDGER_MEMORY_HOME: tmpData, LEDGER_MEMORY_ISOLATE_LEGACY: '1', LEDGER_NO_DAEMON_BRIDGE: '1', LEDGER_NO_AUTO_DAEMON: '1' });
 
 try {
+  const { initProjectLedger } = await import('@ledger-memory/core');
+  initProjectLedger(project);
   // 1. 真实拉起打包后的 MCP Server 进程并执行 JSON-RPC Stdio 握手
   const child = spawn(process.execPath, [srvPath], {
+    cwd: project,
     env: {
       ...process.env,
       AGY_LEDGER_DATA_DIR: tmpData,
@@ -98,7 +103,7 @@ try {
   const preToolOut = execFileSync(process.execPath, [hookPath, "--event=PreToolUse"], {
     input: JSON.stringify({
       conversationId: "smoke-hook",
-      cwd: rootDir,
+      cwd: project,
       toolCall: { name: "ledger_write", args: { target: "principles" } },
     }),
     env: { ...process.env, AGY_LEDGER_DATA_DIR: tmpData },
@@ -109,7 +114,7 @@ try {
   const startOut = execFileSync(process.execPath, [hookPath, "--event=SessionStart"], {
     input: JSON.stringify({
       conversationId: "smoke-hook",
-      cwd: rootDir,
+      cwd: project,
     }),
     env: { ...process.env, AGY_LEDGER_DATA_DIR: tmpData },
     encoding: "utf8",

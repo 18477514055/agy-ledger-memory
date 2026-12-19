@@ -26,6 +26,8 @@ const NPM_BIN = IS_WIN ? "npm.cmd" : "npm";
 const args = process.argv.slice(2);
 const PUSH_GITHUB = args.includes("--push-github");
 const PUBLISH_NPM = args.includes("--publish-npm");
+const SOURCE_ONLY = args.includes("--source-only");
+if (SOURCE_ONLY && (PUSH_GITHUB || PUBLISH_NPM)) throw Error('--source-only is build-only; do not combine with release flags');
 const notesArg = args.find((a) => a.startsWith("--notes="));
 const CUSTOM_NOTES = notesArg ? notesArg.slice("--notes=".length) : "";
 
@@ -146,6 +148,10 @@ if (missing.length > 0) {
 }
 console.log(`  ✅ npm pack 产物结构断言通过（${packedPaths.size} 个文件，必选文件齐全）`);
 
+if (SOURCE_ONLY) {
+  console.log('Source tree ready; no tag, release, push or npm publish.');
+  process.exit(0);
+}
 // 5. npm publish --dry-run 校验
 runCmd(NPM_BIN, ["publish", "--dry-run"], { cwd: OUT_DIR });
 console.log(`  ✅ npm publish --dry-run 通过（目录：${path.relative(ROOT, OUT_DIR)}）`);
