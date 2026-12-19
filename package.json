@@ -1,6 +1,6 @@
 {
   "name": "agy-ledger-memory",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "description": "Antigravity 项目台账：共享 Ledger Memory V5 内核，兼容 V4 与 DSH V3/V2；本地和 Daemon 双路径提供按任务唤醒、压前固化、压后恢复、原则保护、回合收尾与 MCP 工具。",
   "keywords": [
     "antigravity",

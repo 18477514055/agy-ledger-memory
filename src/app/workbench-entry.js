@@ -876,7 +876,7 @@ function renderHubTab() {
       <strong>同系列跨平台生态（共用同一套 V4/V3 磁盘协议，无缝切换 Agent 零交接成本）</strong>
       <div class="settings-list">
         <div class="setting-row"><div class="setting-meta"><strong>DSH 台账记忆插件</strong> <code class="muted small">dsh-ledger-memory</code><div class="muted small">DeepSeek Harness 原生 Cordis 深度集成、多层压缩与原生看板</div></div></div>
-        <div class="setting-row"><div class="setting-meta"><strong>Antigravity 台账记忆插件（当前）</strong> <code class="muted small">agy-ledger-memory v3.0.0</code><div class="muted small">5 大 Hooks、23 工具 MCP、外部高保真压缩器与侧边栏工作台</div></div></div>
+        <div class="setting-row"><div class="setting-meta"><strong>Antigravity 台账记忆插件（当前）</strong> <code class="muted small">agy-ledger-memory v3.2.0</code><div class="muted small">5 大 Hooks、23 工具 MCP、外部高保真压缩器与侧边栏工作台</div></div></div>
         <div class="setting-row"><div class="setting-meta"><strong>Codex CLI 适配器</strong> <code class="muted small">codex-ledger-memory</code><div class="muted small">config.toml MCP + hooks.json 原则物理阻断与压缩钩子</div></div></div>
         <div class="setting-row"><div class="setting-meta"><strong>Pi Coding Agent 扩展</strong> <code class="muted small">pi-ledger-memory</code><div class="muted small">原生 TypeScript Extension、/ledger 命令与 tool_call 原则拦截</div></div></div>
       </div>

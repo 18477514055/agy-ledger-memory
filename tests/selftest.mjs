@@ -7,6 +7,7 @@ import os from "node:os";
 import path from "node:path";
 
 import {
+  CORE_VERSION,
   DSH_44_KEYS,
   SETTING_SPECS,
   broadcastSettingsToAll,
@@ -786,7 +787,7 @@ try {
     const second = writeCapabilityManifest({ toolCount: 23, settingCount: SETTING_SPECS.length });
     assert.equal(second.updated, false, "未变更时二次调用必须幂等不重写");
     const capRead = readCapabilityManifest();
-    assert.equal(capRead.version, "3.0.0");
+    assert.equal(capRead.version, CORE_VERSION);
 
     const v2Proj = path.join(tmpRoot, "cap-v2-proj");
     initProjectLedger(v2Proj, { layout: "flat" });
