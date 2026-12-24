@@ -54,6 +54,15 @@ const state = {
   logCursor: 0,
   logData: null,
   shadowedData: null,
+  // Phase 3 大记忆地图与共用意见暂存状态
+  mapOverview: null,
+  mapOpinions: [],
+  mapAudit: null,
+  mapQuery: "",
+  mapAsOf: "",
+  mapQueryResult: null,
+  mapExpand: null,
+  mapSelectedThreadId: null,
   statusMsg: null,
   canSendMessage: false,
 };
@@ -875,16 +884,185 @@ function renderHubTab() {
     <div class="card">
       <strong>同系列跨平台生态（共用同一套 V4/V3 磁盘协议，无缝切换 Agent 零交接成本）</strong>
       <div class="settings-list">
-        <div class="setting-row"><div class="setting-meta"><strong>DSH 台账记忆插件</strong> <code class="muted small">dsh-ledger-memory</code><div class="muted small">DeepSeek Harness 原生 Cordis 深度集成、多层压缩与原生看板</div></div></div>
-        <div class="setting-row"><div class="setting-meta"><strong>Antigravity 台账记忆插件（当前）</strong> <code class="muted small">agy-ledger-memory v3.2.0</code><div class="muted small">5 大 Hooks、23 工具 MCP、外部高保真压缩器与侧边栏工作台</div></div></div>
-        <div class="setting-row"><div class="setting-meta"><strong>Codex CLI 适配器</strong> <code class="muted small">codex-ledger-memory</code><div class="muted small">config.toml MCP + hooks.json 原则物理阻断与压缩钩子</div></div></div>
-        <div class="setting-row"><div class="setting-meta"><strong>Pi Coding Agent 扩展</strong> <code class="muted small">pi-ledger-memory</code><div class="muted small">原生 TypeScript Extension、/ledger 命令与 tool_call 原则拦截</div></div></div>
+        <div class="setting-row"><div class="setting-meta"><strong>DSH 台账记忆插件</strong> <code class="muted small">dsh-ledger-memory v1.10.0</code><div class="muted small">DeepSeek Harness 原生 Cordis 深度集成、Phase 1–3 长程连续性与大记忆地图</div></div></div>
+        <div class="setting-row"><div class="setting-meta"><strong>Antigravity 台账记忆插件（当前）</strong> <code class="muted small">agy-ledger-memory v3.3.0</code><div class="muted small">5 大 Hooks、25 工具 MCP、大记忆地图与共用意见暂存、稳定事项与侧边栏工作台</div></div></div>
+        <div class="setting-row"><div class="setting-meta"><strong>Codex CLI 适配器</strong> <code class="muted small">codex-ledger-memory v3.2.0</code><div class="muted small">config.toml MCP（25 工具）+ hooks.json 原则物理阻断与压缩钩子</div></div></div>
+        <div class="setting-row"><div class="setting-meta"><strong>Pi Coding Agent 扩展</strong> <code class="muted small">pi-ledger-memory v3.2.0</code><div class="muted small">原生 TypeScript Extension（25 工具）、/ledger 命令与 tool_call 原则拦截</div></div></div>
+        <div class="setting-row"><div class="setting-meta"><strong>OpenCode 适配器</strong> <code class="muted small">opencode-ledger-memory v3.2.0</code><div class="muted small">opencode.json MCP（25 工具）+ 进程内插件钩子（原则拦截与压前固化）</div></div></div>
+      </div>
+    </div>
+  `;
+}
+
+async function refreshMapView() {
+  if (!state.projectRoot) return;
+  const [ov, ops, aud] = await Promise.all([
+    callAppTool("app_map_overview", { projectRoot: state.projectRoot }),
+    callAppTool("app_map_opinions", { projectRoot: state.projectRoot, op: "list", status: "all" }),
+    callAppTool("app_map_audit", { projectRoot: state.projectRoot, limit: 20 }),
+  ]);
+  state.mapOverview = ov;
+  state.mapOpinions = ops?.opinions || [];
+  state.mapAudit = aud;
+  if (!state.mapSelectedThreadId && ov?.threads?.length) {
+    state.mapSelectedThreadId = ov.threads[0].id;
+  }
+  render();
+}
+
+async function runMapSearch() {
+  if (!state.projectRoot) return;
+  const res = await callAppTool("app_map_query", {
+    projectRoot: state.projectRoot,
+    query: state.mapQuery,
+    asOf: state.mapAsOf || undefined,
+    limit: 20,
+  });
+  state.mapQueryResult = res;
+  render();
+}
+
+async function openMapExpand(ref, startLine = 1, endLine = undefined) {
+  if (!state.projectRoot || !ref) return;
+  const res = await callAppTool("app_map_expand", {
+    projectRoot: state.projectRoot,
+    ref,
+    startLine,
+    endLine,
+  });
+  state.mapExpand = res;
+  render();
+}
+
+function renderMapTab() {
+  if (!state.projectRoot) return `<div class="empty">请先在顶部选择一个已建台账的项目。</div>`;
+  const ov = state.mapOverview;
+  if (!ov) return `<div class="empty">正在加载大记忆地图…</div>`;
+  if (ov.ok === false) {
+    return `<div class="card"><div class="banner err">地图存储不可用（已拒绝写入、保全原件）：${escapeHtml(ov.reason || "未知原因")}</div></div>`;
+  }
+  const counts = ov.counts || {};
+  const threads = ov.threads || [];
+  const activeWork = ov.activeWork || [];
+  const endedWork = ov.activeWorkEnded || [];
+  const opinions = state.mapOpinions || [];
+  const qItems = state.mapQueryResult?.items || [];
+  const exp = state.mapExpand;
+  const auditItems = state.mapAudit?.records || state.mapAudit?.items || [];
+
+  return `
+    <div class="card">
+      <div class="toolbar">
+        <strong>🗺️ 大记忆地图 · 共用意见暂存（与 DSH 看板和记忆枢纽读写同一份项目文件）</strong>
+        <button id="btnMapCuratePlan" class="btn secondary small">评估整理</button>
+        <button id="btnMapRenderOffline" class="btn secondary small">刷新离线总图</button>
+        <button id="btnMapReload" class="btn secondary small">↻ 刷新</button>
+      </div>
+      <div class="muted small">
+        卡片 <strong>${counts.cards || 0}</strong> · 问题主线 <strong>${counts.threads || 0}</strong> ·
+        已证实关系 <strong>${counts.confirmedRelations ?? counts.relations ?? 0}</strong> / ${counts.relations || 0} ·
+        待处理意见 <strong>${counts.openOpinions || 0}</strong> / ${counts.totalOpinions || 0}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <input id="mapQueryInput" class="input" placeholder="按问题、卡号、对象或关键词检索大记忆地图…" value="${escapeHtml(state.mapQuery)}" />
+        <input id="mapAsOfInput" class="input compact" placeholder="YYYY-MM-DD" value="${escapeHtml(state.mapAsOf)}" title="历史日期视角（可选）" />
+        <button id="btnMapSearch" class="btn primary small">查地图</button>
+      </div>
+      ${state.mapQueryResult ? `
+        <div class="settings-list" style="margin-top:8px;">
+          ${qItems.length === 0 ? `<div class="muted small">无命中项</div>` : qItems.map((it) => `
+            <div class="setting-row">
+              <div class="setting-meta">
+                <strong>${escapeHtml(it.cardKey || it.ref || "")}</strong> ${escapeHtml(it.title || "")}
+                ${it.hasRevision ? `<span class="badge warn">已修订</span>` : it.hasCandidateRevision ? `<span class="badge">有候选修订·未确认</span>` : ""}
+                <div class="muted small">${escapeHtml(it.excerpt || it.snippet || it.ref || "")}</div>
+              </div>
+              <button class="btn secondary small" data-map-expand="${escapeHtml(it.ref || "")}" data-map-line="${Number(it.startLine || 1)}">展开原件</button>
+            </div>
+          `).join("")}
+        </div>
+      ` : ""}
+      ${exp ? `
+        <div class="card" style="margin-top:8px;">
+          <div class="toolbar">
+            <strong>📄 原件：${escapeHtml(exp.ref || "")}（L${exp.startLine || 1}-L${exp.endLine || 1} / ${exp.totalLines || 0}）</strong>
+            ${exp.prevPage ? `<button class="btn secondary small" data-map-expand="${escapeHtml(exp.prevPage.ref)}" data-map-line="${exp.prevPage.startLine}" data-map-end="${exp.prevPage.endLine}">上一页</button>` : ""}
+            ${exp.nextPage ? `<button class="btn secondary small" data-map-expand="${escapeHtml(exp.nextPage.ref)}" data-map-line="${exp.nextPage.startLine}" data-map-end="${exp.nextPage.endLine}">下一页</button>` : ""}
+            <button id="btnMapExpandClose" class="btn secondary small">关闭</button>
+          </div>
+          ${exp.versionWarning ? `<div class="banner err">${escapeHtml(exp.versionWarning)}</div>` : ""}
+          <pre class="code-view" style="max-height:260px;overflow:auto;">${escapeHtml(exp.text || exp.reason || "")}</pre>
+        </div>
+      ` : ""}
+    </div>
+
+    <div class="card">
+      <strong>正在做什么（推进中事项 ${activeWork.length} · 已结束单列 ${endedWork.length}）</strong>
+      <div class="settings-list">
+        ${activeWork.length === 0 ? `<div class="muted small">暂无推进中事项</div>` : activeWork.map((w) => `
+          <div class="setting-row"><div class="setting-meta"><strong>[${escapeHtml(w.status)}]</strong> ${escapeHtml(w.cardKey ? w.cardKey + " " : "")}${escapeHtml(w.title || "")}</div></div>
+        `).join("")}
+      </div>
+      <strong style="display:block;margin-top:8px;">问题演变主线（${threads.length}）</strong>
+      <div class="settings-list">
+        ${threads.length === 0 ? `<div class="muted small">暂无主线</div>` : threads.slice(0, 15).map((t) => `
+          <div class="setting-row">
+            <div class="setting-meta">
+              <strong>${escapeHtml(t.title || t.id)}</strong> <span class="badge">${escapeHtml(t.status || "open")}</span>
+              <div class="muted small">条目 ${t.itemCount ?? t.items?.length ?? 0} · 关系 ${t.relationCount ?? 0}</div>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+
+    <div class="card">
+      <strong>💬 项目共用意见暂存（M63/M66：用户未问前模型不主动发问）</strong>
+      <div class="toolbar" style="margin-top:6px;">
+        <input id="newOpinionCard" class="input compact" placeholder="目标卡号(可选,如D1)" />
+        <input id="newOpinionText" class="input" placeholder="输入暂存意见（与 DSH 看板、记忆枢纽桌面控制台实时共用）…" />
+        <button id="btnAddOpinion" class="btn primary small">暂存意见</button>
+      </div>
+      <div class="settings-list" style="margin-top:6px;">
+        ${opinions.length === 0 ? `<div class="muted small">暂无暂存意见</div>` : opinions.map((op) => `
+          <div class="setting-row">
+            <div class="setting-meta">
+              <span class="badge">${escapeHtml(op.status || "open")}</span>
+              ${op.targetCard ? `<code>${escapeHtml(op.targetCard)}</code>` : ""}
+              ${escapeHtml(op.text || "")}
+              <div class="muted small">${escapeHtml(op.createdAt || "")} · 来源 ${escapeHtml(op.sourceSurface || "")}</div>
+            </div>
+            ${op.status === "open" ? `
+              <div class="toolbar">
+                <button class="btn secondary small" data-opinion-op="resolve" data-opinion-id="${escapeHtml(op.id)}">已解决</button>
+                <button class="btn secondary small" data-opinion-op="dismiss" data-opinion-id="${escapeHtml(op.id)}">忽略</button>
+                <button class="btn secondary small" data-opinion-op="delete" data-opinion-id="${escapeHtml(op.id)}">删除</button>
+              </div>
+            ` : `<button class="btn secondary small" data-opinion-op="delete" data-opinion-id="${escapeHtml(op.id)}">删除</button>`}
+          </div>
+        `).join("")}
+      </div>
+    </div>
+
+    <div class="card">
+      <strong>🔍 地图检索与送达审计（只读回查，绝不递归，最近 ${auditItems.length} 条）</strong>
+      <div class="settings-list">
+        ${auditItems.length === 0 ? `<div class="muted small">暂无审计记录</div>` : auditItems.slice(0, 10).map((a) => `
+          <div class="setting-row"><div class="setting-meta">
+            <code>${escapeHtml(a.kind || a.stage || "audit")}</code> ${escapeHtml(a.query || a.note || "")}
+            <div class="muted small">${escapeHtml(a.at || a.timestamp || "")} · 送达 ${a.deliveryOk === false ? "否" : "是"} · 命中 ${(a.hits || []).length}</div>
+          </div></div>
+        `).join("")}
       </div>
     </div>
   `;
 }
 
 function renderActiveTabContent() {
+  if (state.activeTab === "map") return renderMapTab();
   if (state.activeTab === "archive") return renderArchiveTab();
   if (state.activeTab === "capsules") return renderCapsulesTab();
   if (state.activeTab === "logs") return renderLogsTab();
@@ -936,7 +1114,7 @@ function render() {
   rootEl.innerHTML = `
     <div class="topbar">
       <div class="brand">
-        <strong>📒 项目台账工作台 v3.0</strong>
+        <strong>📒 项目台账工作台 v3.3</strong>
         <select id="projectSelect" class="input compact">
           ${projects.length === 0 ? `<option value="">（未发现已建台账项目）</option>` : projects.map((p) => `
             <option value="${escapeHtml(p.projectRoot)}" ${p.projectRoot === state.projectRoot ? "selected" : ""}>
@@ -951,6 +1129,7 @@ function render() {
       </div>
       <div class="tabs" style="flex-wrap:wrap">
         <button class="tab ${state.activeTab === "board" ? "active" : ""}" data-tab="board">核心看板</button>
+        <button class="tab ${state.activeTab === "map" ? "active" : ""}" data-tab="map">大记忆地图</button>
         <button class="tab ${state.activeTab === "archive" ? "active" : ""}" data-tab="archive">归档</button>
         <button class="tab ${state.activeTab === "capsules" ? "active" : ""}" data-tab="capsules">胶囊与交接</button>
         <button class="tab ${state.activeTab === "logs" ? "active" : ""}" data-tab="logs">活动日志</button>
@@ -1004,12 +1183,59 @@ function bindEvents() {
   document.querySelectorAll("[data-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.activeTab = btn.getAttribute("data-tab");
-      if (state.activeTab === "principles") refreshPrinciples();
+      if (state.activeTab === "map") refreshMapView();
+      else if (state.activeTab === "principles") refreshPrinciples();
       else if (state.activeTab === "archive") refreshArchiveView();
       else if (state.activeTab === "capsules") refreshCapsulesView();
       else if (state.activeTab === "logs") refreshLogsView(0);
       else if (state.activeTab === "shadowed") refreshShadowedView();
       else render();
+    });
+  });
+
+  // Phase 3 大记忆地图与意见暂存事件
+  document.getElementById("btnMapReload")?.addEventListener("click", () => refreshMapView());
+  document.getElementById("btnMapCuratePlan")?.addEventListener("click", async () => {
+    if (!state.projectRoot) return;
+    const res = await callAppTool("app_map_curate", { projectRoot: state.projectRoot, curateAction: "plan" });
+    setStatus(res?.ok === false ? (res.reason || "评估失败") : `整理评估：待核实 ${res.pendingCount ?? res.pending?.length ?? 0} 项 · 已整理 ${res.curatedCount ?? 0} 项`, res?.ok === false);
+  });
+  document.getElementById("btnMapRenderOffline")?.addEventListener("click", async () => {
+    if (!state.projectRoot) return;
+    const res = await callAppTool("app_map_curate", { projectRoot: state.projectRoot, curateAction: "render_offline" });
+    setStatus(res?.ok ? `离线总图已刷新：${res.mapRel || "_memory-map/MAP.md"}` : (res?.reason || "刷新失败"), !res?.ok);
+    await refreshMapView();
+  });
+  document.getElementById("mapQueryInput")?.addEventListener("input", (e) => { state.mapQuery = e.target.value; });
+  document.getElementById("mapQueryInput")?.addEventListener("keydown", (e) => { if (e.key === "Enter") runMapSearch(); });
+  document.getElementById("mapAsOfInput")?.addEventListener("input", (e) => { state.mapAsOf = e.target.value; });
+  document.getElementById("btnMapSearch")?.addEventListener("click", () => runMapSearch());
+  document.getElementById("btnMapExpandClose")?.addEventListener("click", () => { state.mapExpand = null; render(); });
+  document.querySelectorAll("[data-map-expand]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const ref = btn.getAttribute("data-map-expand");
+      const line = Number(btn.getAttribute("data-map-line") || 1);
+      const end = btn.getAttribute("data-map-end") ? Number(btn.getAttribute("data-map-end")) : undefined;
+      openMapExpand(ref, line, end);
+    });
+  });
+  document.getElementById("btnAddOpinion")?.addEventListener("click", async () => {
+    if (!state.projectRoot) return;
+    const text = document.getElementById("newOpinionText")?.value?.trim();
+    const targetCard = document.getElementById("newOpinionCard")?.value?.trim() || undefined;
+    if (!text) { setStatus("请输入意见正文。", true); return; }
+    const res = await callAppTool("app_map_opinions", { projectRoot: state.projectRoot, op: "add", text, targetCard });
+    setStatus(res?.ok ? "意见已暂存（与 DSH 看板和记忆枢纽共用）。" : (res?.reason || "暂存失败"), !res?.ok);
+    await refreshMapView();
+  });
+  document.querySelectorAll("[data-opinion-op]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      if (!state.projectRoot) return;
+      const op = btn.getAttribute("data-opinion-op");
+      const id = btn.getAttribute("data-opinion-id");
+      const res = await callAppTool("app_map_opinions", { projectRoot: state.projectRoot, op, id });
+      setStatus(res?.ok ? `意见状态已更新（${op}）` : (res?.reason || "操作失败"), !res?.ok);
+      await refreshMapView();
     });
   });
 

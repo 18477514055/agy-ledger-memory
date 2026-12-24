@@ -91,8 +91,11 @@ try {
   const tools = toolsRes?.result?.tools || [];
   const appOnly = tools.filter((t) => t._meta?.ui?.visibility?.includes("app"));
   const wbTool = tools.find((t) => t.name === "open_ledger_workbench");
-  assert.equal(tools.length, 41, `总注册工具数应为 41 (23+1+17)，实际 ${tools.length}`);
-  assert.equal(appOnly.length, 17, `app-only 物理隔离工具应为 17 个，实际 ${appOnly.length}`);
+  assert.equal(tools.length, 51, `总注册工具数应为 51 (25+1+25)，实际 ${tools.length}`);
+  assert.equal(appOnly.length, 25, `app-only 物理隔离工具应为 25 个，实际 ${appOnly.length}`);
+  assert.ok(tools.some((t) => t.name === "ledger_map"), "必须暴露 ledger_map");
+  assert.ok(tools.some((t) => t.name === "ledger_opinions"), "必须暴露 ledger_opinions");
+  assert.ok(tools.some((t) => t.name === "app_map_overview"), "必须暴露工作台 app_map_overview");
   assert.equal(wbTool?._meta?.["com.google.antigravity/ui"]?.entrypoints?.length, 2, "工作台应注册 aux_pane + global 双入口");
   assert.ok(fs.existsSync(path.join(tmpData, "capabilities.json")), "MCP Server 启动必须自动落盘 PLUGIN_DATA/capabilities.json");
 

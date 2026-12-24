@@ -29,5 +29,8 @@ description: 项目台账（Ledger Memory）完整工作流技能：覆盖原 DS
 2. **查被压缩历史原文**：先 `ledger_recall({mode:"index"})` 看逐事件索引，再用 `ledger_recall({mode:"events", seqs:[...]})` 精准读回。
 3. **打开可视化工作台**：调用 `open_ledger_workbench` 在右侧辅助栏或全局页打开看板、原则审批与设置面板。
 
-## 三、V5 记忆维护
-写入决策时可传 `v5`（状态、触发词、范围、文件与简短结论）。用 `ledger_lessons` 的 `revise` 纠偏、`supersede` 替代、`retire` 退役。写入或 L1 小结可附 `hotState`，保留当前游标、下一步和已排除的死路。只在用户决定升级后调用 `ledger_migrate({op:"v5"})`；逐批核实再用 `v5_commit` 补齐，待补为空时自动更新清单版本。
+## 三、V5 与 Phase 1–3（稳定事项 / 统一检索 / 大记忆地图）
+1. **V5 卡片与热现场**：写入决策时可传 `v5`（状态、触发词、范围、文件与简短结论）。用 `ledger_lessons` 的 `revise` 纠偏、`supersede` 替代、`retire` 退役。写入或 L1 小结可附 `hotState`，保留当前游标、下一步和已排除的死路。只在用户决定升级后调用 `ledger_migrate({op:"v5"})`；逐批核实再用 `v5_commit` 补齐，待补为空时自动更新清单版本。
+2. **稳定事项（`workItem`）**：推进中的多回合稳定事项可通过 `ledger_write({target:"active", workItem:{id, goal, progress, gap, next, evidence, status, ...}})` 更新同一事项并保留版本链；使用 `workAction:"list"|"read"|"merge"|"restore"|"maintain"` 管理待合并与冷却。
+3. **13 面统一检索与跨面证据**：调用 `ledger_search({query, unified:true, evidence:true})` 跨全记忆面定位原文行号与覆盖率。
+4. **大记忆地图与共用意见**：调用 `ledger_map`（`overview`/`query`/`expand`/`occurrences`/`diff`/`relate`/`register_note`/`curate`/`origin`/`audit`）浏览问题演变主线、历史视角、连续原文翻页与离线总图；`ledger_opinions` 与 DSH 看板和记忆枢纽控制台读写同一份项目意见暂存（用户未问前不主动发问）。工作台侧边栏「大记忆地图」标签页可直接浏览与管理。

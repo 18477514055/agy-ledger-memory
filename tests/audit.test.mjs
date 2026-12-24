@@ -46,10 +46,10 @@ const registeredTools = [...serverSrc.matchAll(/server\.registerTool\(\s*"([^"]+
 const publicLedgerTools = registeredTools.filter((n) => n.startsWith("ledger_"));
 const appOnlyTools = registeredTools.filter((n) => n.startsWith("app_"));
 
-assert.equal(publicLedgerTools.length, 23, `server.js 中注册的 ledger_* 工具数必须为 23，实际 ${publicLedgerTools.length}`);
+assert.equal(publicLedgerTools.length, 25, `server.js 中注册的 ledger_* 工具数必须为 25，实际 ${publicLedgerTools.length}`);
 assert.deepEqual([...publicLedgerTools].sort(), [...MODEL_TOOL_NAMES].sort(), "MODEL_TOOL_NAMES 与实际注册工具不一致");
 assert.ok(registeredTools.includes("open_ledger_workbench"), "必须注册统一工作台入口 open_ledger_workbench");
-assert.ok(appOnlyTools.length >= 17, `v2.0.0 app-only 工具数（含 G4 四大只读视图）应不少于 17 个，实际 ${appOnlyTools.length}`);
+assert.ok(appOnlyTools.length >= 25, `v3.3.0 app-only 工具数（含 G4 四大只读视图 + 大记忆地图工作台）应不少于 25 个，实际 ${appOnlyTools.length}`);
 
 // 确保每个 app_* 工具都声明了 APP_ONLY_META（物理防线绝不漏配）
 for (const appTool of appOnlyTools) {
@@ -93,7 +93,7 @@ assert.equal(pluginJson.name, "agy-ledger-memory");
 assert.equal(pluginJson.ledgerMemory?.protocolV4, true, "plugin.json 必须声明 ledgerMemory.protocolV4=true");
 assert.equal(pluginJson.ledgerMemory?.daemonBridge, true, "plugin.json 必须声明 ledgerMemory.daemonBridge=true");
 assert.equal(pluginJson.suggestedPrompts.length, 3);
-assert.ok(pluginJson.description.includes("23 个台账工具"));
+assert.ok(pluginJson.description.includes("25 个台账工具"));
 
 const hooksJson = JSON.parse(fs.readFileSync(path.join(rootDir, "plugin/hooks.json"), "utf8"));
 const hookCfg = hooksJson["agy-ledger-memory"];
@@ -116,5 +116,5 @@ const injSrc = fs.readFileSync(path.join(coreSrcDir, "injection.js"), "utf8");
 assert.ok(!injSrc.includes("提醒使用者执行 `/compact`"), "injection.js 残留已废弃的提前强催 /compact 文案！");
 
 console.log(
-  `✅ [PASS] v${pkgJson.version} 口径对账与过期文案审计全绿！（23 公开工具 + 1 工作台 + ${appOnlyTools.length} app-only 工具 · DSH 44/44 标准键名全覆盖 · ${SETTING_SPECS.length} 设置项零空承诺）`
+  `✅ [PASS] v${pkgJson.version} 口径对账与过期文案审计全绿！（25 公开工具 + 1 工作台 + ${appOnlyTools.length} app-only 工具 · DSH 44/44 标准键名全覆盖 · ${SETTING_SPECS.length} 设置项零空承诺）`
 );

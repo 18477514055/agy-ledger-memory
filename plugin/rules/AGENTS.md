@@ -7,3 +7,4 @@
 3. **延续性与防互吞**：替换写活跃台账（`mode:"replace"`）前先调用 `ledger_read` 获取 `revision` / `etag` 并传入 `ifRevision` / `ifMatch`，避免覆盖其他会话的进展。
 4. **根本原则物理防线**：`PRINCIPLES.md` 仅限使用者本人修改或批准。模型只能调用 `ledger_propose_principle` 提议，或调用 `ledger_principles_access` 引导使用者在右侧/左侧「项目台账工作台 → 原则审批」开启限时授权窗口。
 5. **总工作区锁定**：若当前工作目录未初始化台账但包含多个子项目，应先向使用者确认并调用 `ledger_lock` 锁定到目标子项目，严禁擅自在总工作区根目录乱建台账。
+6. **大记忆地图与共用意见**：需要查问题演变主线、历史日期视角（`asOf`）、双日期对比或连续原文翻页时调用 `ledger_map`；`ledger_opinions` 读写项目共用意见暂存，但遵循 M63/M67——用户未主动询问或点名处理前不得主动发问或擅改记忆。稳定事项进展可用 `ledger_write({target:"active", workItem:{...}})`。

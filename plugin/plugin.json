@@ -1,12 +1,12 @@
 {
   "name": "agy-ledger-memory",
   "displayName": "项目台账 / Ledger Memory",
-  "version": "3.2.0",
-  "description": "项目级共享记忆：23 个台账工具、V5 状态卡与动态唤醒、会话现场、选块归档、六维文件锚定和压后焦点恢复。支持 V4 中立清单与 DSH 旧清单，守护进程离线时使用内置核心。",
+  "version": "3.3.0",
+  "description": "项目级共享记忆：25 个台账工具、大记忆地图与共用意见暂存、稳定事项 workItem、13 面统一检索、V5 状态卡与动态唤醒、会话现场、选块归档和压后焦点恢复。支持 V4 中立清单与 DSH 旧清单，守护进程离线时使用内置核心。",
   "logo": "assets/logo.svg",
   "ledgerMemory": {
     "platform": "antigravity",
-    "coreVersion": "3.0.0",
+    "coreVersion": "3.3.0",
     "protocolV4": true,
     "protocolV5": true,
     "daemonBridge": true,

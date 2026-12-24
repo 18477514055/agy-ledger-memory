@@ -136,9 +136,9 @@ function section(name, fn) {
 }
 
 try {
-  section("情形 1：口径自动对账（23 工具 / 47 设置规范与边界钳制）", () => {
-    assert.equal(MODEL_TOOL_NAMES.length, 23, "模型工具数必须严格等于 23");
-    assert.equal(new Set(MODEL_TOOL_NAMES).size, 23, "工具名不得重复");
+  section("情形 1：口径自动对账（25 工具 / 47 设置规范与边界钳制）", () => {
+    assert.equal(MODEL_TOOL_NAMES.length, 25, "模型工具数必须严格等于 25");
+    assert.equal(new Set(MODEL_TOOL_NAMES).size, 25, "工具名不得重复");
     assert.ok(SETTING_SPECS.length >= 47, `设置项应不少于 47 项，当前 ${SETTING_SPECS.length}`);
     const defaults = getDefaultSettings();
     const norm = normalizeSettings({ maxActiveLines: 999999, compactionLimitTokens: 734000, logLevels: { L0: true, L3: true } });

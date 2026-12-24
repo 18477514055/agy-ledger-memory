@@ -36,7 +36,7 @@
 
 ## MCP 工具与工作台
 
-23 个标准模型工具：
+25 个标准模型工具（完整对齐 DSH 1.10.0 Phase 1–3）：
 
 ```text
 ledger_init      ledger_status    ledger_read      ledger_write     ledger_archive
@@ -44,9 +44,13 @@ ledger_compact   ledger_conform   ledger_log       ledger_log_write ledger_recal
 ledger_search    ledger_index     ledger_triage    ledger_handoff   ledger_note
 ledger_goals     ledger_lessons   ledger_lock      ledger_migrate   ledger_extension
 ledger_checkpoint  ledger_propose_principle        ledger_principles_access
+ledger_map       ledger_opinions
 ```
 
-`ledger_archive({plan:true})` 先看可归档区块与冷却候选，再带当前 `ifRevision` 和 `blocks` 确认选择。`ledger_search` 用于找线索，重要结论请用 `ledger_read` 核对。一次性排查可用 `ledger_note`，无需建项目。另有 MCP App 工作台入口和 17 个仅供工作台调用的工具，可查看归档、胶囊、交接、日志和被压段。独立桌面控制台见 [记忆枢纽 Releases](https://github.com/18477514055/ledger-memory/releases)。
+- **大记忆地图（`ledger_map`）**：支持总览、多维与历史日期（`asOf`）查询、连续原文翻页（`expand`）、逐字频次（`occurrences`）、双日期对比（`diff`）、主线与关系登记（`relate`）、自由笔记登记（`register_note`）、评估/分批整理/合并/撤销与离线总图（`curate`）、跨目录同源冲突处理（`origin`）与非递归审计（`audit`）。
+- **项目共用意见暂存（`ledger_opinions`）**：与 DSH 看板及记忆枢纽控制台读写同一份 `_memory-map/opinions.json`（用户未问前模型不主动发问）。
+- **稳定事项与统一检索**：`ledger_write` 支持 `workItem` / `workAction` 稳定事项快照与版本链；`ledger_search` 支持 `unified:true` / `evidence:true` 13 面统一检索与覆盖率报告；`ledger_read` 读卡自动附带大记忆地图修订/候选沿革提示。
+- **工作台（MCP App）**：内置核心看板、大记忆地图（含共用意见暂存与离线总图刷新）、归档、胶囊、交接、日志、被压段、原则审批与设置面板。独立桌面控制台见 [记忆枢纽 Releases](https://github.com/18477514055/ledger-memory/releases)。
 
 ## 安装与源码验收
 
@@ -68,4 +72,4 @@ node tests/agy-parity.test.mjs
 
 ## 同系列与许可证
 
-DSH：`dsh-ledger-memory` · Antigravity：`agy-ledger-memory` · Codex：`codex-ledger-memory` · Pi：`pi-ledger-memory`。许可证：MIT。
+DSH：`dsh-ledger-memory` · Antigravity：`agy-ledger-memory` · Codex：`codex-ledger-memory` · Pi：`pi-ledger-memory` · OpenCode：`opencode-ledger-memory`。许可证：MIT。

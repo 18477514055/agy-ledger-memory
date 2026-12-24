@@ -157,8 +157,8 @@ try {
     await client.connect(transport);
     const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
     assert.equal(client.getServerVersion().version, pkg.version);
-    assert.equal((await client.listTools()).tools.length, 41);
-    console.log(`PASS bundled MCP: ${pkg.version}, 41 tools`);
+    assert.equal((await client.listTools()).tools.length, 51);
+    console.log(`PASS bundled MCP: ${pkg.version}, 51 tools (25 model + 1 workbench + 25 app-only)`);
   } finally { await client.close(); }
   assert.equal(diagnostics, '');
   await exercise('local', handleHookEvent);
